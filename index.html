@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RMLAU IET Paper Bank</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #a78bfa;
+    --ok: #34d399;
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 10% -10%, #1e3a8a55, transparent),
+                radial-gradient(900px 500px at 110% 10%, #7c3aed44, transparent),
+                var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 20px 22px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed 60%, #db2777);
+    color: #fff;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(37, 99, 235, 0.35);
+  }
+  header h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.3px; }
+  header p { margin: 6px 0 0; opacity: 0.9; font-size: 0.95rem; }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 60px; }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: var(--radius);
+    position: sticky;
+    top: 10px;
+    z-index: 5;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  }
+  .tab {
+    border: 0;
+    padding: 12px 8px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.35);
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-top: 18px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.15);
+    animation: rise 0.35s ease;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 0.85rem; color: var(--muted); }
+  .steps span { background: var(--surface-2); padding: 4px 10px; border-radius: 999px; }
+  .steps span.done { color: var(--ok); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  select, input[type="search"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--surface-2);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.97rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input[type="search"]:focus { border-color: var(--accent); }
+  select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .search { margin-top: 14px; }
+
+  .subjects { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .subject {
+    background: var(--surface-2);
+    border-radius: 14px;
+    padding: 14px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .subject:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .subject strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+  .subject small { color: var(--muted); }
+
+  .files { margin-top: 16px; display: grid; gap: 10px; }
+  .file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .file .meta { min-width: 0; }
+  .file .meta b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file .meta small { color: var(--muted); }
+  .btn {
+    display: inline-block;
+    text-decoration: none;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    white-space: nowrap;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35); }
+  .btn.ghost { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+  .btn.full { width: 100%; text-align: center; margin-top: 16px; padding: 14px; font-size: 1rem; }
+  .btn.ok { background: linear-gradient(135deg, #10b981, #059669); }
+
+  .empty {
+    text-align: center;
+    padding: 30px 16px;
+    color: var(--muted);
+    border: 2px dashed var(--surface-2);
+    border-radius: 14px;
+    margin-top: 16px;
+  }
+  .empty .emoji { font-size: 2rem; display: block; margin-bottom: 6px; }
+
+  .upload-box {
+    margin-top: 18px;
+    border: 2px dashed var(--accent);
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    background: var(--surface-2);
+  }
+  .upload-box p { margin: 6px 0 12px; color: var(--muted); font-size: 0.92rem; }
+
+  .hint { margin-top: 18px; font-size: 0.85rem; color: var(--muted); text-align: center; }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 34px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(120px);
+    background: var(--surface); color: var(--text); padding: 12px 18px; border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25); transition: transform 0.3s ease; font-size: 0.92rem;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎓 RMLAU IET Paper Bank</h1>
+  <p>Previous year papers, notes and syllabus, all in one place</p>
+</header>
+
+<div class="wrap">
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="pyq" role="tab">📄 PYQ</button>
+    <button class="tab" data-tab="nts" role="tab">📝 Notes</button>
+    <button class="tab" data-tab="syl" role="tab">📘 Syllabus</button>
+  </nav>
+
+  <section class="card" id="panel">
+    <div class="steps" id="steps">
+      <span id="s-dept">1. Department</span>
+      <span id="s-branch">2. Branch</span>
+      <span id="s-sem">3. Semester</span>
+      <span id="s-subj">4. Subject</span>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label for="dept">Department</label>
+        <select id="dept"></select>
+      </div>
+      <div>
+        <label for="branch">Branch</label>
+        <select id="branch" disabled></select>
+      </div>
+      <div>
+        <label for="sem">Semester</label>
+        <select id="sem" disabled></select>
+      </div>
+    </div>
+
+    <div class="search">
+      <label for="subjSearch">Subject</label>
+      <select id="subject" disabled></select>
+    </div>
+
+    <div id="content"></div>
+
+    <p class="hint">Need to upload a file? Pick your subject above and tap <b>Upload a file</b>. You will be taken back to the bot to send it.</p>
+  </section>
+
+  <footer>Made for RMLAU IET students · <a href="mailto:ixnagendra@hotmail.com" style="color:inherit">Contact us</a></footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/*
+  DATA
+  This page reads a file named courses.json that is in the same folder.
+  The bot creates and updates that file automatically after each approval.
+  Until the bot is connected, a small sample is used so you can see the design.
+
+  Expected shape of courses.json:
+  {
+    "bot": "IET_Paper_Bank_Bot",          // your bot username, without @
+    "courses": [
+      { "id": 1, "department": "B.Tech", "branch": "Computer Science", "total_years": 4 }
+    ],
+    "subjects": [
+      { "id": 10, "course_id": 1, "semester": 1, "name": "C Programming" }
+    ],
+    "files": [
+      { "id": 55, "category": "pyq", "subject_id": 10, "exam_year": 2023, "title": null,
+        "file_name": "c_prog_2023.pdf", "status": "approved" }
+    ]
+  }
+*/
+
+const SAMPLE = {
+  bot: "IET_Paper_Bank_Bot",
+  courses: [
+    { id: 1, department: "B.Tech", branch: "Computer Science", total_years: 4 },
+    { id: 2, department: "B.Tech", branch: "Mechanical", total_years: 4 },
+    { id: 3, department: "BCA", branch: "", total_years: 3 },
+  ],
+  subjects: [
+    { id: 10, course_id: 1, semester: 1, name: "C Programming" },
+    { id: 11, course_id: 1, semester: 1, name: "Engineering Mathematics" },
+    { id: 12, course_id: 1, semester: 1, name: "Data Structures" },
+    { id: 13, course_id: 1, semester: 3, name: "Operating Systems" },
+    { id: 14, course_id: 3, semester: 1, name: "Programming in C" },
+  ],
+  files: [
+    { id: 55, category: "pyq", subject_id: 10, exam_year: 2023, title: null, file_name: "c_prog_2023.pdf", status: "approved" },
+    { id: 56, category: "pyq", subject_id: 10, exam_year: 2022, title: null, file_name: "c_prog_2022.pdf", status: "approved" },
+    { id: 57, category: "nts", subject_id: 12, exam_year: null, title: "Unit 1 Arrays", file_name: "ds_unit1.pdf", status: "approved" },
+    { id: 58, category: "syl", subject_id: 13, exam_year: null, title: "Full Syllabus", file_name: "os_syllabus.pdf", status: "approved" },
+  ],
+};
+
+const CATEGORY = {
+  pyq: { label: "PYQ Papers", icon: "📄" },
+  nts: { label: "Notes", icon: "📝" },
+  syl: { label: "Syllabus", icon: "📘" },
+};
+
+let DATA = SAMPLE;
+let state = { tab: "pyq", dept: "", course: null, sem: null, subject: null };
+
+const $ = (id) => document.getElementById(id);
+
+function uniq(list) { return [...new Set(list)]; }
+function semesterLabel(n) { return `Semester ${n}`; }
+function yearLabel(y) { return ["", "1st", "2nd", "3rd"][y] || `${y}th`; }
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function setStep(id, text, done) {
+  const el = $(id);
+  el.textContent = text;
+  el.classList.toggle("done", !!done);
+}
+
+function fillSelect(sel, items, placeholder) {
+  sel.innerHTML = "";
+  const opt0 = document.createElement("option");
+  opt0.value = "";
+  opt0.textContent = placeholder;
+  sel.appendChild(opt0);
+  items.forEach(({ value, label }) => {
+    const o = document.createElement("option");
+    o.value = value;
+    o.textContent = label;
+    sel.appendChild(o);
+  });
+  sel.disabled = items.length === 0;
+}
+
+function courses() { return DATA.courses; }
+
+function departments() {
+  return uniq(courses().map(c => c.department)).map(d => ({ value: d, label: d }));
+}
+
+function branchesOf(dept) {
+  return courses()
+    .filter(c => c.department === dept)
+    .map(c => ({ value: String(c.id), label: c.branch || "(no branch)" }));
+}
+
+function semestersOf(course) {
+  const total = course.total_years * 2;
+  const out = [];
+  for (let s = 1; s <= total; s++) out.push({ value: String(s), label: semesterLabel(s) });
+  return out;
+}
+
+function subjectsOf(course, sem) {
+  return DATA.subjects
+    .filter(s => s.course_id === course.id && s.semester === Number(sem))
+    .map(s => ({ value: String(s.id), label: s.name }));
+}
+
+function filesOf(subjectId, category) {
+  return DATA.files
+    .filter(f => f.subject_id === Number(subjectId) && f.category === category && f.status === "approved")
+    .sort((a, b) => (b.exam_year || 0) - (a.exam_year || 0) || a.id - b.id);
+}
+
+function botLink(payload) {
+  return `https://t.me/${DATA.bot}?start=${encodeURIComponent(payload)}`;
+}
+
+function renderContent() {
+  const box = $("content");
+  box.innerHTML = "";
+  if (!state.subject) return;
+
+  const subj = DATA.subjects.find(s => s.id === Number(state.subject));
+  const files = filesOf(state.subject, state.tab);
+  const cat = CATEGORY[state.tab];
+
+  const wrap = document.createElement("div");
+  wrap.className = "files";
+  const h = document.createElement("h3");
+  h.style.margin = "18px 0 4px";
+  h.textContent = `${cat.icon} ${subj.name}`;
+  box.appendChild(h);
+
+  if (files.length === 0) {
+    box.insertAdjacentHTML("beforeend",
+      `<div class="empty"><span class="emoji">📭</span>No files available yet.<br>They will be uploaded soon.</div>`);
+  } else {
+    files.forEach(f => {
+      const row = document.createElement("div");
+      row.className = "file";
+      const label = state.tab === "pyq"
+        ? `Exam ${f.exam_year}`
+        : (f.title || "Untitled");
+      row.innerHTML = `
+        <div class="meta"><b>${label}</b><small>${f.file_name || "PDF"}</small></div>`;
+      const a = document.createElement("a");
+      a.className = "btn";
+      a.href = botLink(`get_${f.id}`);
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "⬇ Get file";
+      row.appendChild(a);
+      wrap.appendChild(row);
+    });
+    box.appendChild(wrap);
+  }
+
+  const up = document.createElement("div");
+  up.className = "upload-box";
+  up.innerHTML = `
+    <b>Have a ${cat.label.toLowerCase().replace(/s$/, "")} to share?</b>
+    <p>Pick the same details above, then send the PDF through the bot. Admin approval is needed before it appears here.</p>`;
+  const ub = document.createElement("a");
+  ub.className = "btn full ok";
+  ub.target = "_blank";
+  ub.rel = "noopener";
+  ub.href = botLink(`upload_${state.tab}_${state.course.id}_${state.sem}_${state.subject}`);
+  ub.textContent = "📤 Upload a file in the bot";
+  up.appendChild(ub);
+  box.appendChild(up);
+}
+
+function refreshSteps() {
+  setStep("s-dept", state.dept ? `✔ ${state.dept}` : "1. Department", !!state.dept);
+  setStep("s-branch", state.course ? `✔ ${state.course.branch || "Common"}` : "2. Branch", !!state.course);
+  setStep("s-sem", state.sem ? `✔ Sem ${state.sem}` : "3. Semester", !!state.sem);
+  setStep("s-subj", state.subject ? "✔ Subject" : "4. Subject", !!state.subject);
+}
+
+function onDept(value) {
+  state.dept = value;
+  state.course = null; state.sem = null; state.subject = null;
+  fillSelect($("branch"), value ? branchesOf(value) : [], "Select branch");
+  fillSelect($("sem"), [], "Select semester");
+  fillSelect($("subject"), [], "Select subject");
+  if (value) {
+    const only = courses().filter(c => c.department === value);
+    if (only.length === 1 && !only[0].branch) {
+      $("branch").value = String(only[0].id);
+      onBranch(String(only[0].id));
+    }
+  }
+  $("content").innerHTML = "";
+  refreshSteps();
+}
+
+function onBranch(value) {
+  state.course = courses().find(c => String(c.id) === value) || null;
+  state.sem = null; state.subject = null;
+  fillSelect($("sem"), state.course ? semestersOf(state.course) : [], "Select semester");
+  fillSelect($("subject"), [], "Select subject");
+  $("content").innerHTML = "";
+  refreshSteps();
+}
+
+function onSem(value) {
+  state.sem = value || null;
+  state.subject = null;
+  fillSelect($("subject"), state.course && state.sem ? subjectsOf(state.course, state.sem) : [], "Select subject");
+  $("content").innerHTML = "";
+  refreshSteps();
+}
+
+function onSubject(value) {
+  state.subject = value || null;
+  refreshSteps();
+  renderContent();
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  renderContent();
+}
+
+function init() {
+  fillSelect($("dept"), departments(), "Select department");
+  $("dept").addEventListener("change", e => onDept(e.target.value));
+  $("branch").addEventListener("change", e => onBranch(e.target.value));
+  $("sem").addEventListener("change", e => onSem(e.target.value));
+  $("subject").addEventListener("change", e => onSubject(e.target.value));
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  refreshSteps();
+}
+
+async function loadData() {
+  try {
+    const res = await fetch("courses.json", { cache: "no-store" });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && Array.isArray(json.courses)) {
+        DATA = json;
+        toast("Library updated ✓");
+      }
+    }
+  } catch (e) {
+    /* no courses.json yet: keep the sample so the page still works */
+  }
+  init();
+}
+
+loadData();
+</script>
+</body>
+</html>
