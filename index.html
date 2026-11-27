@@ -197,7 +197,7 @@
   </nav>
 
   <section class="card" id="panel">
-    <div class="steps">
+    <div class="steps" hidden>
       <span id="s-dept">1. Department</span>
       <span id="s-branch">2. Branch</span>
       <span id="s-sem">3. Semester</span>
@@ -261,7 +261,7 @@
     <p class="hint">Need to upload a file? Use the Upload tab above, pick your details and tap the button to send the PDF in the bot.</p>
   </section>
 
-  <footer>Made for RMLAU IET students · <a href="mailto:ixnagendra@hotmail.com">Contact us</a></footer>
+  <footer>Made for RMLAU IET students · <a href="https://t.me/ixnagendra">Contact us</a></footer>
 </div>
 
 <script>
@@ -538,7 +538,6 @@ function setMode(mode) {
   document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
   $("upload-panel").hidden = mode !== "upload";
   document.querySelector(".tabs").hidden = mode === "upload";
-  document.querySelector(".steps").hidden = mode === "upload";
   document.querySelector(".grid").hidden = mode === "upload";
   document.querySelector(".subject-row").hidden = mode === "upload";
   $("content").hidden = mode === "upload";
