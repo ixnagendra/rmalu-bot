@@ -1,632 +1,1861 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>RMLAU IET Paper Bank</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: #0f172a;
-    --surface: #1e293b;
-    --surface-2: #273449;
-    --text: #e2e8f0;
+    --bg: #0b1120;
+    --surface: #131c31;
+    --surface-2: #1c2842;
+    --surface-3: #243352;
+    --border: rgba(148, 163, 184, 0.14);
+    --text: #f1f5f9;
     --muted: #94a3b8;
     --accent: #38bdf8;
-    --accent-2: #a78bfa;
-    --ok: #34d399;
+    --accent-2: #818cf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --ok: #10b981;
+    --ok-soft: rgba(16, 185, 129, 0.14);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.14);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     --radius: 16px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --surface-2: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-    }
+  html[data-theme="light"] {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-3: #e2e8f0;
+    --border: rgba(15, 23, 42, 0.09);
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0284c7;
+    --accent-2: #6366f1;
+    --accent-soft: rgba(2, 132, 199, 0.1);
+    --ok: #059669;
+    --ok-soft: rgba(5, 150, 105, 0.1);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.1);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.1);
+    --shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
   }
-  * { box-sizing: border-box; }
-  body {
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(1200px 600px at 10% -10%, #1e3a8a55, transparent),
-                radial-gradient(900px 500px at 110% 10%, #7c3aed44, transparent),
-                var(--bg);
+    padding: 0;
+    background: var(--bg);
     color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+  button, input { font: inherit; color: inherit; touch-action: manipulation; }
+
+  .app {
+    max-width: 760px;
+    margin: 0 auto;
     min-height: 100vh;
-  }
-  header {
-    padding: 28px 20px 22px;
-    background: linear-gradient(135deg, #2563eb, #7c3aed 60%, #db2777);
-    color: #fff;
-    text-align: center;
-    box-shadow: 0 8px 30px rgba(37, 99, 235, 0.35);
-  }
-  header h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.3px; }
-  header p { margin: 6px 0 0; opacity: 0.9; font-size: 0.95rem; }
-
-  .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 60px; }
-
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    background: var(--surface);
-    padding: 6px;
-    border-radius: var(--radius);
-    position: sticky;
-    top: 10px;
-    z-index: 5;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-  }
-  .tab {
-    border: 0;
-    padding: 12px 8px;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--muted);
-    font-size: 0.98rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  .tab:hover { color: var(--text); }
-  .tab.active {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.35);
+    padding: 12px 14px calc(86px + env(safe-area-inset-bottom));
   }
 
-  .card {
-    background: var(--surface);
-    border-radius: var(--radius);
-    padding: 20px;
-    margin-top: 18px;
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.15);
-    animation: rise 0.35s ease;
-  }
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-  .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 0.85rem; color: var(--muted); }
-  .steps span { background: var(--surface-2); padding: 4px 10px; border-radius: 999px; }
-  .steps span.done { color: var(--ok); }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-  select {
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--surface-2);
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: 0.97rem;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  select:focus { border-color: var(--accent); }
-  select:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .subject-row { margin-top: 14px; }
-  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-  .mode {
-    border: 1px solid var(--surface-2);
-    padding: 10px; border-radius: 12px; background: var(--surface);
-    color: var(--muted); font-weight: 600; cursor: pointer;
-  }
-  .mode.active { border-color: var(--accent); color: var(--text); }
-  .upload-step { margin-top: 14px; }
-  .upload-note { margin-top: 10px; font-size: 0.88rem; color: var(--muted); }
-
-  .files { margin-top: 16px; display: grid; gap: 10px; }
-  .file {
+  /* Header */
+  .hero {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 60%, #9333ea 100%);
+    color: #fff;
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.25);
+  }
+  .hero-left { min-width: 0; }
+  .hero h1 {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .hero-sub {
+    margin: 3px 0 0;
+    font-size: 0.78rem;
+    opacity: 0.88;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .theme-btn {
+    border: 0;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s var(--ease), background 0.15s;
+  }
+  .theme-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.28); }
+
+  /* Search Bar */
+  .search-wrap {
+    position: sticky;
+    top: 8px;
+    z-index: 20;
+    margin-top: 12px;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s;
+  }
+  .search-box:focus-within { border-color: var(--accent); }
+  .search-icon { opacity: 0.65; font-size: 1rem; flex-shrink: 0; }
+  .search-input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    outline: none;
+    min-width: 0;
+    font-size: 0.95rem;
+  }
+  .search-input::placeholder { color: var(--muted); }
+  .clear-btn {
+    border: 0;
+    background: var(--surface-3);
+    color: var(--muted);
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font-size: 0.78rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Views */
+  .view { display: none; animation: fadeIn 0.22s var(--ease); }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Pinned Course Card */
+  .pinned-card {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .pinned-info { min-width: 0; cursor: pointer; flex: 1; }
+  .pinned-tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+  .pinned-title { font-weight: 650; font-size: 0.93rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-btn {
+    border: 0;
+    background: var(--surface);
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.14s var(--ease);
+  }
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* Section blocks */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sec-label {
+    font-size: 0.76rem;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .sec-action {
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
+    padding: 2px 4px;
+  }
+
+  /* Chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chips.scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .chips.scroll::-webkit-scrollbar { display: none; }
+
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.14s var(--ease), background 0.18s, border-color 0.18s, color 0.18s;
+  }
+  .chip:active { transform: scale(0.95); }
+  .chip.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+  }
+  .chip.soft {
+    background: var(--surface-3);
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 6px 11px;
+  }
+  .chip.soft.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.35);
+    box-shadow: none;
+  }
+
+  /* Semester Grid */
+  .sem-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 400px) { .sem-grid { grid-template-columns: repeat(2, 1fr); } }
+  .sem-btn {
+    border: 1px solid var(--border);
     background: var(--surface-2);
     border-radius: 12px;
-    padding: 12px 14px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.14s var(--ease), border-color 0.16s, background 0.16s;
   }
-  .file .meta { min-width: 0; }
-  .file .meta b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .file .meta small { color: var(--muted); }
+  .sem-btn:active { transform: scale(0.95); }
+  .sem-btn b { display: block; font-size: 0.88rem; }
+  .sem-btn small { font-size: 0.72rem; color: var(--muted); }
+  .sem-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent;
+    color: #fff;
+  }
+  .sem-btn.active small { color: rgba(255, 255, 255, 0.85); }
+
+  /* Subject Cards */
+  .subj-list {
+    display: grid;
+    gap: 9px;
+    margin-top: 10px;
+  }
+  .subj-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    contain: layout style;
+    transition: transform 0.14s var(--ease), border-color 0.16s;
+  }
+  .subj-card:active { transform: scale(0.98); border-color: var(--accent); }
+  .subj-main { min-width: 0; flex: 1; }
+  .subj-name {
+    font-weight: 650;
+    font-size: 0.96rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .subj-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .badge {
+    font-size: 0.72rem;
+    font-weight: 650;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--muted);
+  }
+  .badge.pyq { background: var(--accent-soft); color: var(--accent); }
+  .badge.nts { background: var(--ok-soft); color: var(--ok); }
+  .badge.syl { background: var(--purple-soft); color: var(--purple); }
+  .chev { color: var(--muted); font-size: 1.1rem; flex-shrink: 0; }
+
+  /* Primary / Secondary Buttons */
   .btn {
-    display: inline-block;
-    text-decoration: none;
     border: 0;
-    border-radius: 10px;
-    padding: 10px 14px;
+    border-radius: 12px;
+    padding: 11px 16px;
     font-weight: 700;
     font-size: 0.9rem;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
     color: #fff;
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    white-space: nowrap;
-    transition: transform 0.15s, box-shadow 0.15s;
+    text-decoration: none;
+    transition: transform 0.14s var(--ease), opacity 0.16s;
   }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35); }
-  .btn.full { width: 100%; text-align: center; margin-top: 16px; padding: 14px; font-size: 1rem; }
+  .btn:active { transform: scale(0.96); }
   .btn.ok { background: linear-gradient(135deg, #10b981, #059669); }
+  .btn.ghost {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  .btn.full { width: 100%; padding: 13px 16px; font-size: 0.96rem; }
+  .btn.sm { padding: 8px 12px; font-size: 0.82rem; border-radius: 10px; }
 
+  /* Empty state */
   .empty {
     text-align: center;
-    padding: 30px 16px;
+    padding: 28px 14px;
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
     color: var(--muted);
-    border: 2px dashed var(--surface-2);
-    border-radius: 14px;
-    margin-top: 16px;
+    margin-top: 10px;
   }
-  .empty .emoji { font-size: 2rem; display: block; margin-bottom: 6px; }
+  .empty .em { font-size: 1.8rem; display: block; margin-bottom: 6px; }
 
-  .upload-box {
-    margin-top: 18px;
-    border: 2px dashed var(--accent);
-    border-radius: 14px;
-    padding: 18px;
-    text-align: center;
+  /* Bottom Sheet Modal */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.62);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s var(--ease);
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 61;
+    max-width: 760px;
+    margin: 0 auto;
+    max-height: 86vh;
+    background: var(--surface);
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    transform: translateY(105%);
+    transition: transform 0.28s var(--ease);
+    will-change: transform;
+  }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    margin: 10px auto 4px;
+    flex-shrink: 0;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 18px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sheet-title { font-size: 1.08rem; font-weight: 750; margin: 0; }
+  .sheet-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .sheet-close {
+    border: 0;
+    background: var(--surface-3);
+    color: var(--muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    font-size: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sheet-body {
+    overflow-y: auto;
+    padding: 14px 18px calc(22px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
     background: var(--surface-2);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 14px;
   }
-  .upload-box p { margin: 6px 0 12px; color: var(--muted); font-size: 0.92rem; }
+  .seg-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 9px 6px;
+    border-radius: 9px;
+    font-weight: 650;
+    font-size: 0.84rem;
+    cursor: pointer;
+    transition: background 0.16s, color 0.16s;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  }
 
-  .hint { margin-top: 18px; font-size: 0.85rem; color: var(--muted); text-align: center; }
-  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 34px; }
-  footer a { color: inherit; }
+  .file-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 13px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  .file-meta { min-width: 0; flex: 1; }
+  .file-meta b {
+    display: block;
+    font-size: 0.93rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file-meta small {
+    display: block;
+    font-size: 0.77rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Upload inputs */
+  .field { margin-top: 12px; }
+  .text-input {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    outline: none;
+    font-size: 0.94rem;
+  }
+  .text-input:focus { border-color: var(--accent); }
+  .summary-box {
+    margin-top: 14px;
+    padding: 13px;
+    border-radius: 13px;
+    background: var(--ok-soft);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    font-size: 0.88rem;
+  }
+
+  /* Leaderboard */
+  .lb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 13px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  .lb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .lb-rank { font-size: 1.25rem; width: 28px; text-align: center; flex-shrink: 0; }
+  .lb-name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-sub { font-size: 0.78rem; color: var(--muted); }
+  .lb-gems {
+    font-weight: 750;
+    font-size: 0.88rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+  }
+  .nav-inner {
+    width: 100%;
+    max-width: 760px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .nav-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 6px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.74rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform 0.14s var(--ease), color 0.16s, background 0.16s;
+  }
+  .nav-btn span.ico { font-size: 1.18rem; line-height: 1.1; }
+  .nav-btn:active { transform: scale(0.93); }
+  .nav-btn.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px);
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 90;
+    transition: opacity 0.2s, transform 0.2s var(--ease);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>🎓 RMLAU IET Paper Bank</h1>
-  <p>Previous year papers, notes and syllabus, all in one place</p>
-</header>
-
-<div class="wrap">
-
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="pyq" role="tab">📄 PYQ</button>
-    <button class="tab" data-tab="nts" role="tab">📝 Notes</button>
-    <button class="tab" data-tab="syl" role="tab">📘 Syllabus</button>
-  </nav>
-
-  <nav class="modes" role="tablist">
-    <button class="mode active" data-mode="browse" role="tab">🔍 Browse</button>
-    <button class="mode" data-mode="upload" role="tab">📤 Upload</button>
-  </nav>
-
-  <section class="card" id="panel">
-    <div class="steps" hidden>
-      <span id="s-dept">1. Department</span>
-      <span id="s-branch">2. Branch</span>
-      <span id="s-sem">3. Semester</span>
-      <span id="s-subj">4. Subject</span>
+<div class="app">
+  <header class="hero">
+    <div class="hero-left">
+      <h1 id="app-title">🎓 RMLAU IET Paper Bank</h1>
+      <div class="hero-sub">
+        <span id="stat-files">📄 Loading...</span>
+        <span id="stat-updated"></span>
+      </div>
     </div>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Toggle theme">🌙</button>
+  </header>
 
-    <div class="grid">
-      <div>
-        <label for="dept">Department</label>
-        <select id="dept"></select>
-      </div>
-      <div>
-        <label for="branch">Branch</label>
-        <select id="branch" disabled></select>
-      </div>
-      <div>
-        <label for="sem">Semester</label>
-        <select id="sem" disabled></select>
+  <!-- VIEW 1: LIBRARY -->
+  <main class="view active" id="view-library">
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="search-input" class="search-input" type="search" placeholder="Search subject, paper title, or year (e.g. DSA, 2023)..." autocomplete="off" />
+        <button id="search-clear" class="clear-btn" type="button" hidden>✕</button>
       </div>
     </div>
 
-    <div class="subject-row">
-      <label for="subject">Subject</label>
-      <select id="subject" disabled></select>
-    </div>
+    <div id="search-results" class="panel" hidden></div>
 
-    <div id="content"></div>
-
-    <div id="upload-panel" hidden>
-      <div class="upload-step">
-        <label for="up-cat">Category</label>
-        <select id="up-cat">
-          <option value="">Select category</option>
-          <option value="pyq">📄 PYQ Papers</option>
-          <option value="syl">📘 Syllabus</option>
-          <option value="nts">📝 Notes</option>
-        </select>
-      </div>
-      <div class="grid upload-step">
-        <div>
-          <label for="up-dept">Department</label>
-          <select id="up-dept"></select>
+    <div id="browse-explorer">
+      <div id="pinned-box" class="pinned-card" hidden>
+        <div class="pinned-info" id="pinned-jump">
+          <div class="pinned-tag">📌 My Pinned Course</div>
+          <div class="pinned-title" id="pinned-label"></div>
         </div>
-        <div>
-          <label for="up-branch">Branch</label>
-          <select id="up-branch" disabled></select>
-        </div>
-        <div>
-          <label for="up-sem">Semester</label>
-          <select id="up-sem" disabled></select>
-        </div>
+        <button class="icon-btn" id="pinned-clear" type="button">Unpin</button>
       </div>
-      <div class="subject-row">
-        <label for="up-subject">Subject</label>
-        <select id="up-subject" disabled></select>
-      </div>
-      <div id="up-action"></div>
-      <p class="upload-note">Bot mein ye details pehle se bhari hongi, aapko sirf PDF bhejna hai.</p>
+
+      <section class="panel">
+        <div class="sec-head">
+          <span class="sec-label">1 · Department</span>
+          <button class="sec-action" id="toggle-more-depts" type="button">+ More Depts</button>
+        </div>
+        <div class="chips scroll" id="dept-chips"></div>
+      </section>
+
+      <section class="panel" id="branch-panel" hidden>
+        <div class="sec-head">
+          <span class="sec-label">2 · Branch / Stream</span>
+        </div>
+        <div class="chips" id="branch-chips"></div>
+      </section>
+
+      <section class="panel" id="sem-panel" hidden>
+        <div class="sec-head">
+          <span class="sec-label">3 · Semester</span>
+          <button class="sec-action" id="pin-course-btn" type="button" hidden>📌 Pin Semester</button>
+        </div>
+        <div class="sem-grid" id="sem-grid"></div>
+      </section>
+
+      <section class="panel" id="subj-panel" hidden>
+        <div class="sec-head">
+          <span class="sec-label" id="subj-heading">4 · Subjects</span>
+          <button class="chip soft" id="only-files-toggle" type="button">With files only</button>
+        </div>
+        <div class="chips scroll" id="cat-filter-chips" style="margin-bottom: 10px;">
+          <button class="chip soft active" data-cat="all" type="button">All</button>
+          <button class="chip soft" data-cat="pyq" type="button">📄 PYQ</button>
+          <button class="chip soft" data-cat="nts" type="button">📝 Notes</button>
+          <button class="chip soft" data-cat="syl" type="button">📘 Syllabus</button>
+        </div>
+        <div id="dl-all-row" hidden style="margin-bottom: 10px;">
+          <button class="btn full sm" id="dl-all-btn" type="button">📥 Download All Semester Files in Bot</button>
+        </div>
+        <div class="subj-list" id="subj-list"></div>
+      </section>
     </div>
+  </main>
 
-    <p class="hint">Want to upload a file? Use the Upload tab above, pick your details and tap the button to send the PDF in the bot.</p>
-  </section>
+  <!-- VIEW 2: UPLOAD -->
+  <main class="view" id="view-upload">
+    <section class="panel">
+      <div class="sec-head">
+        <span class="sec-label">Contribute &amp; Earn 💎 Gems</span>
+      </div>
+      <p style="margin:0 0 12px; color:var(--muted); font-size:0.86rem;">
+        Select your paper details here and tap continue — the bot will ask only for the year/title and your PDF.
+      </p>
 
-  <footer>Made for RMLAU IET students · <a href="https://t.me/ixnagendra">Contact us</a></footer>
+      <div class="sec-label">Category</div>
+      <div class="chips" id="up-cat-chips" style="margin-top:6px;">
+        <button class="chip active" data-upcat="pyq" type="button">📄 PYQ Paper</button>
+        <button class="chip" data-upcat="nts" type="button">📝 Notes</button>
+        <button class="chip" data-upcat="syl" type="button">📘 Syllabus</button>
+      </div>
+
+      <div class="field">
+        <div class="sec-head" style="margin-bottom:6px;">
+          <span class="sec-label">Department</span>
+          <button class="sec-action" id="up-toggle-more" type="button">+ More Depts</button>
+        </div>
+        <div class="chips scroll" id="up-dept-chips"></div>
+      </div>
+
+      <div class="field" id="up-branch-wrap" hidden>
+        <div class="sec-label" style="margin-bottom:6px;">Branch</div>
+        <div class="chips" id="up-branch-chips"></div>
+      </div>
+
+      <div class="field" id="up-custom-branch-wrap" hidden>
+        <div class="sec-label" style="margin-bottom:6px;">Course / Branch Name</div>
+        <input id="up-custom-branch" class="text-input" type="text" maxlength="60" placeholder="e.g. History, Accountancy, Physics" />
+      </div>
+
+      <div class="field" id="up-sem-wrap" hidden>
+        <div class="sec-label" style="margin-bottom:6px;">Semester</div>
+        <div class="sem-grid" id="up-sem-grid"></div>
+      </div>
+
+      <div class="field" id="up-subj-wrap" hidden>
+        <div class="sec-head" style="margin-bottom:6px;">
+          <span class="sec-label">Subject</span>
+          <button class="sec-action" id="up-new-subj-toggle" type="button">+ New Subject</button>
+        </div>
+        <div class="chips" id="up-subj-chips"></div>
+        <div id="up-new-subj-box" hidden style="margin-top:8px;">
+          <input id="up-new-subj-input" class="text-input" type="text" maxlength="80" placeholder="Type new subject name (e.g. Data Structures)" />
+        </div>
+      </div>
+
+      <div id="up-summary" class="summary-box" hidden></div>
+      <div style="margin-top:14px;">
+        <button id="up-submit-btn" class="btn ok full" type="button" hidden>📤 Continue &amp; Send PDF in Bot</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 3: RANK & INFO -->
+  <main class="view" id="view-rank">
+    <section class="panel">
+      <div class="sec-head">
+        <span class="sec-label">🏆 Monthly Top Contributors</span>
+      </div>
+      <div id="lb-list"></div>
+      <p style="margin:12px 0 0; font-size:0.82rem; color:var(--muted);">
+        Every approved PDF earns <b>1 to 5 💎 Gems</b>. Top contributors each month get featured here and can become community admins!
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="sec-head">
+        <span class="sec-label">📬 Need Help or Missing a Subject?</span>
+      </div>
+      <div style="display:grid; gap:8px;">
+        <a id="contact-tg" class="btn full" target="_blank" rel="noopener">💬 Chat with Admin on Telegram</a>
+        <a id="contact-mail" class="btn ghost full" target="_blank" rel="noopener">📧 Send Email</a>
+      </div>
+    </section>
+  </main>
 </div>
 
+<!-- BOTTOM SHEET FOR SUBJECT FILES -->
+<div class="backdrop" id="sheet-backdrop"></div>
+<div class="sheet" id="subject-sheet" role="dialog" aria-modal="true">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div style="min-width:0;">
+      <h2 class="sheet-title" id="sheet-title">Subject</h2>
+      <div class="sheet-sub" id="sheet-sub"></div>
+    </div>
+    <button class="sheet-close" id="sheet-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <div class="sheet-body" id="sheet-body"></div>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<nav class="bottom-nav" aria-label="Primary">
+  <div class="nav-inner">
+    <button class="nav-btn active" data-view="library" type="button"><span class="ico">📚</span><span>Library</span></button>
+    <button class="nav-btn" data-view="upload" type="button"><span class="ico">📤</span><span>Upload</span></button>
+    <button class="nav-btn" data-view="rank" type="button"><span class="ico">🏆</span><span>Rank &amp; Help</span></button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
 <script>
-/*
-  DATA
-  This page reads courses.json from the same folder. The bot creates and updates that file
-  after each approval. If the file is not there yet, the course list below is used and
-  the subject list stays empty.
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  const DEFAULT_BOT = "IET_Paper_Bank_Bot";
 
-  Expected shape of courses.json:
-  {
-    "bot": "IET_Paper_Bank_Bot",
-    "courses": [ { "id": 1, "department": "B.Tech", "branch": "Computer Science", "total_years": 4 } ],
-    "subjects": [ { "id": 10, "course_id": 1, "semester": 1, "name": "C Programming" } ],
-    "files": [ { "id": 55, "category": "pyq", "subject_id": 10, "exam_year": 2023, "title": null,
-                 "file_name": "c_prog_2023.pdf", "status": "approved" } ]
-  }
-*/
-
-// Same lists as bot.py (TECH_BRANCHES, MBA_BRANCHES, COURSES, MORE_DEPTS)
-const BOT_USERNAME = "IET_Paper_Bank_Bot";
-
-const TECH_BRANCHES = [
-  "Computer Science", "Mechanical", "Electrical", "Civil", "IT",
-  "Electronics and Communication", "AI and ML", "Data Science",
-];
-const MBA_BRANCHES = [
-  "Finance Control", "General", "Hospitality Management", "Agribusiness Management", "Tourism",
-];
-
-// [department, branch, total_years]. Empty branch means the course has no branches.
-const BASE_COURSES = [
-  ...TECH_BRANCHES.map(b => ["B.Tech", b, 4]),
-  ...TECH_BRANCHES.map(b => ["M.Tech", b, 2]),
-  ["BCA", "", 3],
-  ["MCA", "", 2],
-  ...MBA_BRANCHES.map(b => ["MBA", b, 2]),
-  ["BBA", "", 3],
-];
-
-// "More" departments: their branches are created from uploads after admin approval.
-const MORE_DEPTS = { "BA": 3, "MA": 2, "BSc": 3, "MSc": 2, "B.Com": 3, "M.Com": 2, "LLB": 3 };
-
-const MAIN_DEPTS = [...new Set(BASE_COURSES.map(c => c[0]))];
-
-const CATEGORY = {
-  pyq: { label: "PYQ Papers", icon: "📄" },
-  nts: { label: "Notes", icon: "📝" },
-  syl: { label: "Syllabus", icon: "📘" },
-};
-
-const NO_DATA_TEXT = "📭 Currently no data uploaded.";
-
-function buildDefaultData() {
-  const courses = BASE_COURSES.map((c, i) => ({
-    id: i + 1, department: c[0], branch: c[1], total_years: c[2],
-  }));
-  return { bot: BOT_USERNAME, courses, subjects: [], files: [] };
-}
-
-let DATA = buildDefaultData();
-let state = { tab: "pyq", dept: "", course: null, sem: null, subject: null };
-
-const $ = (id) => document.getElementById(id);
-
-function toast(msg) {
-  const t = $("toast");
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 2200);
-}
-
-function setStep(id, text, done) {
-  const el = $(id);
-  el.textContent = text;
-  el.classList.toggle("done", !!done);
-}
-
-function fillSelect(sel, items, placeholder) {
-  sel.innerHTML = "";
-  const opt0 = document.createElement("option");
-  opt0.value = "";
-  opt0.textContent = placeholder;
-  sel.appendChild(opt0);
-  items.forEach(({ value, label }) => {
-    const o = document.createElement("option");
-    o.value = value;
-    o.textContent = label;
-    sel.appendChild(o);
-  });
-  sel.disabled = items.length === 0;
-}
-
-function coursesOf(dept) {
-  return DATA.courses.filter(c => c.department === dept);
-}
-
-function branchesOf(dept) {
-  return coursesOf(dept).map(c => ({ value: String(c.id), label: c.branch || "(no branch)" }));
-}
-
-function semestersOf(course) {
-  const out = [];
-  for (let s = 1; s <= course.total_years * 2; s++) out.push({ value: String(s), label: `Semester ${s}` });
-  return out;
-}
-
-function subjectsOf(course, sem) {
-  return DATA.subjects
-    .filter(s => s.course_id === course.id && s.semester === Number(sem))
-    .map(s => ({ value: String(s.id), label: s.name }));
-}
-
-function filesOf(subjectId, category) {
-  return DATA.files
-    .filter(f => f.subject_id === Number(subjectId) && f.category === category && f.status === "approved")
-    .sort((a, b) => (b.exam_year || 0) - (a.exam_year || 0) || a.id - b.id);
-}
-
-function botLink() {
-  return `https://t.me/${DATA.bot}`;
-}
-
-function renderContent() {
-  const box = $("content");
-  box.innerHTML = "";
-  if (!state.subject) return;
-
-  const subj = DATA.subjects.find(s => s.id === Number(state.subject));
-  const files = filesOf(state.subject, state.tab);
-  const cat = CATEGORY[state.tab];
-
-  const h = document.createElement("h3");
-  h.style.margin = "18px 0 4px";
-  h.textContent = `${cat.icon} ${subj.name}`;
-  box.appendChild(h);
-
-  if (files.length === 0) {
-    box.insertAdjacentHTML("beforeend",
-      `<div class="empty"><span class="emoji">📭</span>No files available yet.<br>They will be uploaded soon.</div>`);
-  } else {
-    const wrap = document.createElement("div");
-    wrap.className = "files";
-    files.forEach(f => {
-      const row = document.createElement("div");
-      row.className = "file";
-      const label = state.tab === "pyq" ? `Exam ${f.exam_year}` : (f.title || "Untitled");
-      row.innerHTML = `<div class="meta"><b>${label}</b><small>${f.file_name || "PDF"}</small></div>`;
-      const a = document.createElement("a");
-      a.className = "btn";
-      a.href = botLink();
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = "⬇ Get file in bot";
-      row.appendChild(a);
-      wrap.appendChild(row);
-    });
-    box.appendChild(wrap);
-  }
-
-  const up = document.createElement("div");
-  up.className = "upload-box";
-  up.innerHTML = `
-    <b>Have a ${cat.label.toLowerCase().replace(/s$/, "")} to share?</b>
-    <p>Send the PDF through the bot. Admin approval is needed before it appears here.</p>`;
-  const ub = document.createElement("a");
-  ub.className = "btn full ok";
-  ub.target = "_blank";
-  ub.rel = "noopener";
-  ub.href = botLink();
-  ub.textContent = "📤 Upload a file in the bot";
-  up.appendChild(ub);
-  box.appendChild(up);
-}
-
-function refreshSteps() {
-  setStep("s-dept", state.dept ? `✔ ${state.dept}` : "1. Department", !!state.dept);
-  setStep("s-branch", state.course ? `✔ ${state.course.branch || "Common"}` : "2. Branch", !!state.course);
-  setStep("s-sem", state.sem ? `✔ Sem ${state.sem}` : "3. Semester", !!state.sem);
-  setStep("s-subj", state.subject ? "✔ Subject" : "4. Subject", !!state.subject);
-}
-
-function onDept(value) {
-  state.dept = value;
-  state.course = null; state.sem = null; state.subject = null;
-  const list = value ? coursesOf(value) : [];
-  fillSelect($("branch"), branchesOf(value), "Select branch");
-  fillSelect($("sem"), [], "Select semester");
-  fillSelect($("subject"), [], "Select subject");
-  $("content").innerHTML = "";
-
-  if (value && list.length === 0) {
-    $("content").innerHTML = `<div class="empty"><span class="emoji">📭</span>${NO_DATA_TEXT}</div>`;
-  } else if (list.length === 1 && !list[0].branch) {
-    $("branch").value = String(list[0].id);
-    onBranch(String(list[0].id));
-  }
-  refreshSteps();
-}
-
-function onBranch(value) {
-  state.course = DATA.courses.find(c => String(c.id) === value) || null;
-  state.sem = null; state.subject = null;
-  fillSelect($("sem"), state.course ? semestersOf(state.course) : [], "Select semester");
-  fillSelect($("subject"), [], "Select subject");
-  $("content").innerHTML = "";
-  refreshSteps();
-}
-
-function onSem(value) {
-  state.sem = value || null;
-  state.subject = null;
-  fillSelect($("subject"), state.course && state.sem ? subjectsOf(state.course, state.sem) : [], "Select subject");
-  $("content").innerHTML = "";
-  refreshSteps();
-}
-
-function onSubject(value) {
-  state.subject = value || null;
-  refreshSteps();
-  renderContent();
-}
-
-function setTab(tab) {
-  state.tab = tab;
-  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  renderContent();
-}
-
-function fillDepartments() {
-  const sel = $("dept");
-  sel.innerHTML = "";
-  const opt0 = document.createElement("option");
-  opt0.value = "";
-  opt0.textContent = "Select department";
-  sel.appendChild(opt0);
-
-  const addGroup = (label, depts) => {
-    const g = document.createElement("optgroup");
-    g.label = label;
-    depts.forEach(d => {
-      const o = document.createElement("option");
-      o.value = d;
-      o.textContent = d;
-      g.appendChild(o);
-    });
-    sel.appendChild(g);
+  const TECH_BRANCHES = [
+    "Computer Science", "Mechanical", "Electrical", "Civil", "IT",
+    "Electronics and Communication", "AI and ML", "Data Science",
+  ];
+  const MBA_BRANCHES = [
+    "Finance Control", "General", "Hospitality Management", "Agribusiness Management", "Tourism",
+  ];
+  const BASE_COURSES = [
+    ...TECH_BRANCHES.map((b, i) => ({ id: i + 1, d: "B.Tech", b, y: 4 })),
+    ...TECH_BRANCHES.map((b, i) => ({ id: i + 9, d: "M.Tech", b, y: 2 })),
+    { id: 17, d: "BCA", b: "", y: 3 },
+    { id: 18, d: "MCA", b: "", y: 2 },
+    ...MBA_BRANCHES.map((b, i) => ({ id: 19 + i, d: "MBA", b, y: 2 })),
+    { id: 24, d: "BBA", b: "", y: 3 },
+  ];
+  const MAIN_DEPTS = ["B.Tech", "M.Tech", "BCA", "MCA", "MBA", "BBA"];
+  const MORE_DEPTS = { BA: 3, MA: 2, BSc: 3, MSc: 2, "B.Com": 3, "M.Com": 2, LLB: 3 };
+  const CAT_META = {
+    pyq: { label: "PYQ", full: "PYQ Papers", icon: "📄" },
+    nts: { label: "Notes", full: "Notes", icon: "📝" },
+    syl: { label: "Syllabus", full: "Syllabus", icon: "📘" },
   };
-  addGroup("Departments", [...MAIN_DEPTS, ...Object.keys(MORE_DEPTS)]);
-}
+  const MEDALS = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
 
-async function loadData() {
-  try {
-    const res = await fetch("courses.json", { cache: "no-store" });
-    if (!res.ok) return;
-    const json = await res.json();
-    if (json && Array.isArray(json.courses)) {
-      DATA = {
-        bot: json.bot || BOT_USERNAME,
-        courses: json.courses,
-        subjects: json.subjects || [],
-        files: json.files || [],
-      };
+  let DATA = {
+    bot: DEFAULT_BOT,
+    title: "RMLAU IET Paper Bank",
+    admin: "ixnagendra",
+    email: "ixnagendra@hotmail.com",
+    dept_order: [...MAIN_DEPTS, ...Object.keys(MORE_DEPTS)],
+    courses: BASE_COURSES,
+    subjects: [],
+    files: [],
+    leaderboard: [],
+    stats: { files: 0, subjects: 0, users: 0 },
+    updated: "",
+  };
+
+  const state = {
+    view: "library",
+    showMoreDepts: false,
+    dept: "",
+    courseId: null,
+    sem: null,
+    catFilter: "all",
+    onlyFiles: false,
+    sheetSubjectId: null,
+    sheetCat: "pyq",
+    sheetYear: "all",
+    searchTerm: "",
+  };
+
+  const up = {
+    cat: "pyq",
+    showMoreDepts: false,
+    dept: "",
+    courseId: null,
+    customBranch: "",
+    sem: null,
+    subjectId: null,
+    newSubjectMode: false,
+    newSubjectName: "",
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function haptic(kind = "light") {
+    try {
+      if (!tg || !tg.HapticFeedback) return;
+      if (kind === "select") tg.HapticFeedback.selectionChanged();
+      else tg.HapticFeedback.impactOccurred(kind);
+    } catch (_) {}
+  }
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function el(tag, props = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (v !== undefined && v !== null) node.setAttribute(k, v);
     }
-  } catch (e) {
-    // courses.json not available (for example when opened from a local file): keep the default list
+    for (const ch of children) {
+      if (ch == null) continue;
+      node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+    }
+    return node;
   }
-}
 
-let uploadState = { cat: "", dept: "", course: null, sem: null, subject: null };
-
-function setMode(mode) {
-  document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-  $("upload-panel").hidden = mode !== "upload";
-  document.querySelector(".tabs").hidden = mode === "upload";
-  document.querySelector(".grid").hidden = mode === "upload";
-  document.querySelector(".subject-row").hidden = mode === "upload";
-  $("content").hidden = mode === "upload";
-  document.querySelector(".hint").hidden = mode === "upload";
-  if (mode === "upload") fillUploadDepartments();
-}
-
-function fillUploadDepartments() {
-  const sel = $("up-dept");
-  sel.innerHTML = "";
-  const opt0 = document.createElement("option");
-  opt0.value = ""; opt0.textContent = "Select department";
-  sel.appendChild(opt0);
-  MAIN_DEPTS.forEach(d => {
-    const o = document.createElement("option");
-    o.value = d; o.textContent = d;
-    sel.appendChild(o);
-  });
-  sel.disabled = false;
-}
-
-function onUpDept(value) {
-  uploadState.dept = value; uploadState.course = null; uploadState.sem = null; uploadState.subject = null;
-  const list = value ? coursesOf(value) : [];
-  fillSelect($("up-branch"), branchesOf(value), "Select branch");
-  fillSelect($("up-sem"), [], "Select semester");
-  fillSelect($("up-subject"), [], "Select subject");
-  if (list.length === 1 && !list[0].branch) {
-    $("up-branch").value = String(list[0].id);
-    onUpBranch(String(list[0].id));
+  function applyTheme(mode) {
+    document.documentElement.setAttribute("data-theme", mode);
+    $("theme-toggle").textContent = mode === "dark" ? "☀️" : "🌙";
+    localStorage.setItem("rmlau_theme", mode);
   }
-  updateUploadAction();
-}
 
-function onUpBranch(value) {
-  uploadState.course = DATA.courses.find(c => String(c.id) === value) || null;
-  uploadState.sem = null; uploadState.subject = null;
-  fillSelect($("up-sem"), uploadState.course ? semestersOf(uploadState.course) : [], "Select semester");
-  fillSelect($("up-subject"), [], "Select subject");
-  updateUploadAction();
-}
+  function initTelegram() {
+    let preferred = localStorage.getItem("rmlau_theme");
+    if (!preferred && tg && tg.colorScheme) preferred = tg.colorScheme;
+    if (!preferred) preferred = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    applyTheme(preferred);
 
-function onUpSem(value) {
-  uploadState.sem = value || null; uploadState.subject = null;
-  fillSelect($("up-subject"), uploadState.course && uploadState.sem ? subjectsOf(uploadState.course, uploadState.sem) : [], "Select subject");
-  updateUploadAction();
-}
+    if (!tg) return;
+    try {
+      tg.ready();
+      tg.expand();
+      tg.disableVerticalSwipes?.();
+      if (tg.BackButton) {
+        tg.BackButton.onClick(() => {
+          if (state.sheetSubjectId !== null) closeSheet();
+        });
+      }
+    } catch (_) {}
+  }
 
-function onUpSubject(value) {
-  uploadState.subject = value || null;
-  updateUploadAction();
-}
+  async function loadData() {
+    const candidates = ["./data.json", "./webapp/data.json", "./courses.json"];
+    for (const path of candidates) {
+      try {
+        const res = await fetch(`${path}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) continue;
+        const json = await res.json();
+        if (json && Array.isArray(json.courses)) {
+          DATA = {
+            ...DATA,
+            ...json,
+            bot: (json.bot || DATA.bot || DEFAULT_BOT).replace(/^@/, ""),
+            subjects: json.subjects || [],
+            files: json.files || [],
+            leaderboard: json.leaderboard || [],
+          };
+          return;
+        }
+      } catch (_) {}
+    }
+  }
 
-function updateUploadAction() {
-  const box = $("up-action");
-  box.innerHTML = "";
-  const u = uploadState;
-  if (!u.cat || !u.course || !u.sem || !u.subject) return;
-  const a = document.createElement("a");
-  a.className = "btn full ok";
-  a.target = "_blank";
-  a.rel = "noopener";
-  a.href = `https://t.me/${DATA.bot}?start=upload_${u.cat}_${u.course.id}_${u.sem}_${u.subject}`;
-  a.textContent = "📤 Send PDF in bot";
-  box.appendChild(a);
-}
+  function courseById(id) {
+    return DATA.courses.find((c) => c.id === Number(id)) || null;
+  }
 
-function initUpload() {
-  document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
-  $("up-cat").addEventListener("change", e => { uploadState.cat = e.target.value; updateUploadAction(); });
-  $("up-dept").addEventListener("change", e => onUpDept(e.target.value));
-  $("up-branch").addEventListener("change", e => onUpBranch(e.target.value));
-  $("up-sem").addEventListener("change", e => onUpSem(e.target.value));
-  $("up-subject").addEventListener("change", e => onUpSubject(e.target.value));
-}
+  function coursesOf(dept) {
+    return DATA.courses.filter((c) => c.d === dept);
+  }
 
-async function init() {
-  await loadData();
-  fillDepartments();
-  $("dept").addEventListener("change", e => onDept(e.target.value));
-  $("branch").addEventListener("change", e => onBranch(e.target.value));
-  $("sem").addEventListener("change", e => onSem(e.target.value));
-  $("subject").addEventListener("change", e => onSubject(e.target.value));
-  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
-  initUpload();
-}
+  function courseLabel(c) {
+    if (!c) return "";
+    return c.b ? `${c.d} (${c.b})` : c.d;
+  }
 
-init();
+  function filesForSubject(subjectId, cat = null) {
+    return DATA.files.filter(
+      (f) => f.s === Number(subjectId) && (cat ? f.c === cat : true)
+    );
+  }
+
+  function subjectCounts(s) {
+    const c = s.c || {};
+    const pyqCount = DATA.files.length
+      ? filesForSubject(s.id, "pyq").length
+      : Array.isArray(c.pyq) ? c.pyq.length : 0;
+    const ntsCount = DATA.files.length
+      ? filesForSubject(s.id, "nts").length
+      : Number(c.nts || 0);
+    const sylCount = DATA.files.length
+      ? filesForSubject(s.id, "syl").length
+      : Number(c.syl || 0);
+    return { pyq: pyqCount, nts: ntsCount, syl: sylCount, total: pyqCount + ntsCount + sylCount };
+  }
+
+  function dispatchToBot(payload, startParam) {
+    haptic("medium");
+    const serialized = JSON.stringify(payload);
+    if (tg && tg.platform && tg.platform !== "unknown" && !tg.initData && typeof tg.sendData === "function") {
+      tg.sendData(serialized);
+      return;
+    }
+    const bot = (DATA.bot || DEFAULT_BOT).replace(/^@/, "");
+    const url = startParam ? `https://t.me/${bot}?start=${encodeURIComponent(startParam)}` : `https://t.me/${bot}`;
+    if (tg && typeof tg.openTelegramLink === "function" && tg.platform !== "unknown") {
+      tg.openTelegramLink(url);
+      setTimeout(() => tg.close?.(), 150);
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+  }
+
+  // ---------------- Pin Course
+  function loadPinned() {
+    try {
+      const raw = localStorage.getItem("rmlau_pin");
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      const c = courseById(p.courseId);
+      if (!c || !p.sem) return null;
+      return { course: c, sem: Number(p.sem) };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function renderPinned() {
+    const pin = loadPinned();
+    const box = $("pinned-box");
+    if (!pin) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    $("pinned-label").textContent = `${courseLabel(pin.course)} · Semester ${pin.sem}`;
+  }
+
+  function savePinned(courseId, sem) {
+    localStorage.setItem("rmlau_pin", JSON.stringify({ courseId, sem }));
+    renderPinned();
+    toast("📌 Course pinned for quick access");
+  }
+
+  // ---------------- Library View
+  function renderDeptChips() {
+    const wrap = $("dept-chips");
+    wrap.innerHTML = "";
+    const depts = state.showMoreDepts
+      ? [...MAIN_DEPTS, ...Object.keys(MORE_DEPTS)]
+      : MAIN_DEPTS;
+    $("toggle-more-depts").textContent = state.showMoreDepts ? "Main Depts" : "+ More Depts";
+
+    depts.forEach((d) => {
+      const btn = el("button", {
+        type: "button",
+        class: `chip${state.dept === d ? " active" : ""}`,
+        text: d,
+        onClick: () => {
+          haptic("select");
+          selectDept(d);
+        },
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function selectDept(dept) {
+    state.dept = dept;
+    state.courseId = null;
+    state.sem = null;
+    renderDeptChips();
+
+    const list = coursesOf(dept).filter((c) => c.id !== 0 || c.b);
+    const branchPanel = $("branch-panel");
+    const branchChips = $("branch-chips");
+    branchChips.innerHTML = "";
+
+    if (!list.length) {
+      branchPanel.hidden = false;
+      branchChips.appendChild(
+        el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap;" }, [
+          el("span", { style: "color:var(--muted);font-size:0.88rem;", text: `📭 No courses uploaded yet for ${dept}.` }),
+          el("button", {
+            type: "button",
+            class: "btn ok sm",
+            text: `📤 Upload ${dept}`,
+            onClick: () => jumpToUpload(dept, null, null, null),
+          }),
+        ])
+      );
+      $("sem-panel").hidden = true;
+      $("subj-panel").hidden = true;
+      return;
+    }
+
+    if (list.length === 1 && !list[0].b) {
+      branchPanel.hidden = true;
+      selectCourse(list[0].id);
+      return;
+    }
+
+    branchPanel.hidden = false;
+    list.forEach((c) => {
+      branchChips.appendChild(
+        el("button", {
+          type: "button",
+          class: `chip${state.courseId === c.id ? " active" : ""}`,
+          text: c.b || "General",
+          onClick: () => {
+            haptic("select");
+            selectCourse(c.id);
+          },
+        })
+      );
+    });
+    $("sem-panel").hidden = true;
+    $("subj-panel").hidden = true;
+  }
+
+  function selectCourse(courseId) {
+    state.courseId = Number(courseId);
+    state.sem = null;
+    const c = courseById(courseId);
+    if (!c) return;
+
+    // Highlight active branch chip
+    document.querySelectorAll("#branch-chips .chip").forEach((elChip, idx) => {
+      const list = coursesOf(state.dept).filter((x) => x.id !== 0 || x.b);
+      if (list[idx]) elChip.classList.toggle("active", list[idx].id === state.courseId);
+    });
+
+    const semPanel = $("sem-panel");
+    const grid = $("sem-grid");
+    grid.innerHTML = "";
+    semPanel.hidden = false;
+    $("pin-course-btn").hidden = true;
+
+    const totalSem = c.y * 2;
+    for (let s = 1; s <= totalSem; s++) {
+      const subjs = DATA.subjects.filter((x) => x.k === c.id && x.s === s);
+      const fileCount = subjs.reduce((acc, x) => acc + subjectCounts(x).total, 0);
+      const btn = el("button", {
+        type: "button",
+        class: `sem-btn${state.sem === s ? " active" : ""}`,
+        onClick: () => {
+          haptic("select");
+          selectSem(s);
+        },
+      }, [
+        el("b", { text: `Sem ${s}` }),
+        el("small", { text: fileCount ? `${fileCount} file${fileCount > 1 ? "s" : ""}` : `${subjs.length} subj` }),
+      ]);
+      grid.appendChild(btn);
+    }
+    $("subj-panel").hidden = true;
+  }
+
+  function selectSem(sem) {
+    state.sem = Number(sem);
+    document.querySelectorAll("#sem-grid .sem-btn").forEach((b, i) => {
+      b.classList.toggle("active", i + 1 === state.sem);
+    });
+    $("pin-course-btn").hidden = false;
+    renderSubjectsList();
+  }
+
+  function renderSubjectsList() {
+    const panel = $("subj-panel");
+    const listBox = $("subj-list");
+    if (!state.courseId || !state.sem) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    const c = courseById(state.courseId);
+    $("subj-heading").textContent = `4 · ${courseLabel(c)} · Sem ${state.sem}`;
+
+    let subs = DATA.subjects.filter((s) => s.k === state.courseId && s.s === state.sem);
+    if (state.onlyFiles) subs = subs.filter((s) => subjectCounts(s).total > 0);
+    if (state.catFilter !== "all") {
+      subs = subs.filter((s) => subjectCounts(s)[state.catFilter] > 0);
+    }
+
+    // Show "Download all semester" when a specific category filter is picked and has files
+    const dlRow = $("dl-all-row");
+    if (state.catFilter !== "all" && subs.length > 0) {
+      dlRow.hidden = false;
+      $("dl-all-btn").textContent = `📥 Download All ${CAT_META[state.catFilter].label} (Sem ${state.sem})`;
+    } else {
+      dlRow.hidden = true;
+    }
+
+    listBox.innerHTML = "";
+    if (!subs.length) {
+      listBox.appendChild(
+        el("div", { class: "empty" }, [
+          el("span", { class: "em", text: "📭" }),
+          el("div", { text: "No matching subjects or files here yet." }),
+          el("button", {
+            type: "button",
+            class: "btn ok sm",
+            style: "margin-top:12px;",
+            text: "📤 Upload First File",
+            onClick: () => jumpToUpload(state.dept, state.courseId, state.sem, null),
+          }),
+        ])
+      );
+      return;
+    }
+
+    subs.forEach((s) => {
+      const cnt = subjectCounts(s);
+      const badges = [];
+      if (cnt.pyq) badges.push(el("span", { class: "badge pyq", text: `📄 ${cnt.pyq} PYQ` }));
+      if (cnt.nts) badges.push(el("span", { class: "badge nts", text: `📝 ${cnt.nts} Notes` }));
+      if (cnt.syl) badges.push(el("span", { class: "badge syl", text: `📘 ${cnt.syl} Syllabus` }));
+      if (!badges.length) badges.push(el("span", { class: "badge", text: "No uploads yet" }));
+
+      listBox.appendChild(
+        el("button", {
+          type: "button",
+          class: "subj-card",
+          onClick: () => openSheet(s.id),
+        }, [
+          el("div", { class: "subj-main" }, [
+            el("div", { class: "subj-name", text: s.n }),
+            el("div", { class: "badges" }, badges),
+          ]),
+          el("span", { class: "chev", text: "›" }),
+        ])
+      );
+    });
+  }
+
+  // ---------------- Search
+  function renderSearch(term) {
+    const q = term.trim().toLowerCase();
+    const resBox = $("search-results");
+    const explorer = $("browse-explorer");
+    $("search-clear").hidden = !term;
+
+    if (!q) {
+      resBox.hidden = true;
+      explorer.hidden = false;
+      return;
+    }
+    explorer.hidden = true;
+    resBox.hidden = false;
+    resBox.innerHTML = "";
+
+    const matchedSubjIds = new Set();
+    const matchedFiles = DATA.files.filter((f) => {
+      const hit =
+        (f.t && f.t.toLowerCase().includes(q)) ||
+        (f.fn && f.fn.toLowerCase().includes(q)) ||
+        (f.y && String(f.y).includes(q));
+      if (hit) matchedSubjIds.add(f.s);
+      return hit;
+    });
+
+    const matchedSubjects = DATA.subjects.filter(
+      (s) => s.n.toLowerCase().includes(q) || matchedSubjIds.has(s.id)
+    ).slice(0, 20);
+
+    resBox.appendChild(
+      el("div", { class: "sec-head" }, [
+        el("span", { class: "sec-label", text: `Results (${matchedSubjects.length})` }),
+      ])
+    );
+
+    if (!matchedSubjects.length && !matchedFiles.length) {
+      resBox.appendChild(
+        el("div", { class: "empty" }, [
+          el("span", { class: "em", text: "🔎" }),
+          el("div", { text: `Nothing found for "${term.trim()}".` }),
+        ])
+      );
+      return;
+    }
+
+    const wrap = el("div", { class: "subj-list" });
+    matchedSubjects.forEach((s) => {
+      const c = courseById(s.k);
+      const cnt = subjectCounts(s);
+      const badges = [];
+      if (cnt.pyq) badges.push(el("span", { class: "badge pyq", text: `📄 ${cnt.pyq}` }));
+      if (cnt.nts) badges.push(el("span", { class: "badge nts", text: `📝 ${cnt.nts}` }));
+      if (cnt.syl) badges.push(el("span", { class: "badge syl", text: `📘 ${cnt.syl}` }));
+
+      wrap.appendChild(
+        el("button", {
+          type: "button",
+          class: "subj-card",
+          onClick: () => openSheet(s.id),
+        }, [
+          el("div", { class: "subj-main" }, [
+            el("div", { class: "subj-name", text: s.n }),
+            el("div", { class: "subj-sub", text: `${courseLabel(c)} · Sem ${s.s}` }),
+            badges.length ? el("div", { class: "badges" }, badges) : null,
+          ]),
+          el("span", { class: "chev", text: "›" }),
+        ])
+      );
+    });
+    resBox.appendChild(wrap);
+  }
+
+  // ---------------- Bottom Sheet (Subject Files)
+  function openSheet(subjectId) {
+    const s = DATA.subjects.find((x) => x.id === Number(subjectId));
+    if (!s) return;
+    haptic("light");
+    state.sheetSubjectId = s.id;
+    state.sheetYear = "all";
+
+    const cnt = subjectCounts(s);
+    if (state.catFilter !== "all" && cnt[state.catFilter] > 0) {
+      state.sheetCat = state.catFilter;
+    } else if (cnt.pyq > 0) state.sheetCat = "pyq";
+    else if (cnt.nts > 0) state.sheetCat = "nts";
+    else if (cnt.syl > 0) state.sheetCat = "syl";
+    else state.sheetCat = "pyq";
+
+    const c = courseById(s.k);
+    $("sheet-title").textContent = s.n;
+    $("sheet-sub").textContent = `${courseLabel(c)} · Semester ${s.s}`;
+    renderSheetBody(s);
+
+    $("sheet-backdrop").classList.add("open");
+    $("subject-sheet").classList.add("open");
+    tg?.BackButton?.show?.();
+  }
+
+  function closeSheet() {
+    state.sheetSubjectId = null;
+    $("sheet-backdrop").classList.remove("open");
+    $("subject-sheet").classList.remove("open");
+    tg?.BackButton?.hide?.();
+  }
+
+  function renderSheetBody(s) {
+    const body = $("sheet-body");
+    body.innerHTML = "";
+    const cnt = subjectCounts(s);
+
+    const seg = el("div", { class: "seg-tabs" });
+    ["pyq", "nts", "syl"].forEach((k) => {
+      seg.appendChild(
+        el("button", {
+          type: "button",
+          class: `seg-btn${state.sheetCat === k ? " active" : ""}`,
+          text: `${CAT_META[k].icon} ${CAT_META[k].label} (${cnt[k]})`,
+          onClick: () => {
+            haptic("select");
+            state.sheetCat = k;
+            state.sheetYear = "all";
+            renderSheetBody(s);
+          },
+        })
+      );
+    });
+    body.appendChild(seg);
+
+    let files = filesForSubject(s.id, state.sheetCat);
+    if (state.sheetCat === "pyq") {
+      const years = [...new Set(files.map((f) => f.y).filter(Boolean))].sort((a, b) => b - a);
+      if (years.length > 1) {
+        const yWrap = el("div", { class: "chips scroll", style: "margin-bottom:10px;" });
+        yWrap.appendChild(
+          el("button", {
+            type: "button",
+            class: `chip soft${state.sheetYear === "all" ? " active" : ""}`,
+            text: "All Years",
+            onClick: () => { state.sheetYear = "all"; renderSheetBody(s); },
+          })
+        );
+        years.forEach((yr) => {
+          yWrap.appendChild(
+            el("button", {
+              type: "button",
+              class: `chip soft${String(state.sheetYear) === String(yr) ? " active" : ""}`,
+              text: String(yr),
+              onClick: () => { state.sheetYear = String(yr); renderSheetBody(s); },
+            })
+          );
+        });
+        body.appendChild(yWrap);
+      }
+      if (state.sheetYear !== "all") {
+        files = files.filter((f) => String(f.y) === String(state.sheetYear));
+      }
+    }
+
+    if (!files.length) {
+      // Fallback if only count exists without detailed file array
+      if (cnt[state.sheetCat] > 0 && DATA.files.length === 0) {
+        body.appendChild(
+          el("button", {
+            type: "button",
+            class: "btn full",
+            text: `⬇ Send ${CAT_META[state.sheetCat].full} in Bot`,
+            onClick: () => dispatchToBot(
+              { action: "get_subject", c: state.sheetCat, s: s.id, y: null },
+              `getsub_${state.sheetCat}_${s.id}_all`
+            ),
+          })
+        );
+      } else {
+        body.appendChild(
+          el("div", { class: "empty" }, [
+            el("span", { class: "em", text: "📭" }),
+            el("div", { text: `No ${CAT_META[state.sheetCat].full.toLowerCase()} uploaded yet.` }),
+          ])
+        );
+      }
+    } else {
+      if (files.length > 1) {
+        const yrParam = state.sheetCat === "pyq" && state.sheetYear !== "all" ? state.sheetYear : null;
+        body.appendChild(
+          el("button", {
+            type: "button",
+            class: "btn full",
+            style: "margin-bottom:10px;",
+            text: `📥 Send All ${files.length} Files in Bot`,
+            onClick: () => dispatchToBot(
+              { action: "get_subject", c: state.sheetCat, s: s.id, y: yrParam ? Number(yrParam) : null },
+              `getsub_${state.sheetCat}_${s.id}_${yrParam || "all"}`
+            ),
+          })
+        );
+      }
+      files.forEach((f) => {
+        const title = state.sheetCat === "pyq" ? `Exam ${f.y || "Paper"}` : (f.t || "Study File");
+        body.appendChild(
+          el("div", { class: "file-row" }, [
+            el("div", { class: "file-meta" }, [
+              el("b", { text: title }),
+              el("small", { text: f.fn || `PDF #${f.id}` }),
+            ]),
+            el("button", {
+              type: "button",
+              class: "btn sm",
+              text: "⬇ Get PDF",
+              onClick: () => dispatchToBot({ action: "get_file", id: f.id }, `get_${f.id}`),
+            }),
+          ])
+        );
+      });
+    }
+
+    body.appendChild(
+      el("div", { style: "margin-top:16px;" }, [
+        el("button", {
+          type: "button",
+          class: "btn ok full",
+          text: `📤 Upload ${CAT_META[state.sheetCat].label} for ${s.n}`,
+          onClick: () => {
+            const c = courseById(s.k);
+            closeSheet();
+            jumpToUpload(c ? c.d : "", s.k, s.s, s.id, state.sheetCat);
+          },
+        }),
+      ])
+    );
+  }
+
+  // ---------------- Upload View
+  function jumpToUpload(dept, courseId, sem, subjectId, cat = null) {
+    if (cat) up.cat = cat;
+    if (dept && MORE_DEPTS[dept]) up.showMoreDepts = true;
+    up.dept = dept || "";
+    up.courseId = courseId ? Number(courseId) : null;
+    up.sem = sem ? Number(sem) : null;
+    up.subjectId = subjectId ? Number(subjectId) : null;
+    up.newSubjectMode = false;
+    up.newSubjectName = "";
+    switchView("upload");
+    renderUpload();
+  }
+
+  function renderUpload() {
+    document.querySelectorAll("#up-cat-chips .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.upcat === up.cat);
+    });
+
+    const deptWrap = $("up-dept-chips");
+    deptWrap.innerHTML = "";
+    const depts = up.showMoreDepts ? [...MAIN_DEPTS, ...Object.keys(MORE_DEPTS)] : MAIN_DEPTS;
+    $("up-toggle-more").textContent = up.showMoreDepts ? "Main Depts" : "+ More Depts";
+    depts.forEach((d) => {
+      deptWrap.appendChild(
+        el("button", {
+          type: "button",
+          class: `chip${up.dept === d ? " active" : ""}`,
+          text: d,
+          onClick: () => {
+            haptic("select");
+            up.dept = d;
+            up.courseId = null;
+            up.customBranch = "";
+            up.sem = null;
+            up.subjectId = null;
+            up.newSubjectMode = false;
+            const list = coursesOf(d).filter((c) => c.id !== 0);
+            if (!MORE_DEPTS[d] && list.length === 1 && !list[0].b) {
+              up.courseId = list[0].id;
+            }
+            renderUpload();
+          },
+        })
+      );
+    });
+
+    const isMore = Boolean(up.dept && MORE_DEPTS[up.dept]);
+    const branchWrap = $("up-branch-wrap");
+    const branchChips = $("up-branch-chips");
+    const customWrap = $("up-custom-branch-wrap");
+
+    branchChips.innerHTML = "";
+    if (!up.dept) {
+      branchWrap.hidden = true;
+      customWrap.hidden = true;
+    } else if (isMore) {
+      branchWrap.hidden = true;
+      customWrap.hidden = false;
+      $("up-custom-branch").value = up.customBranch;
+    } else {
+      customWrap.hidden = true;
+      const list = coursesOf(up.dept);
+      if (list.length === 1 && !list[0].b) {
+        branchWrap.hidden = true;
+        up.courseId = list[0].id;
+      } else {
+        branchWrap.hidden = false;
+        list.forEach((c) => {
+          branchChips.appendChild(
+            el("button", {
+              type: "button",
+              class: `chip${up.courseId === c.id ? " active" : ""}`,
+              text: c.b,
+              onClick: () => {
+                haptic("select");
+                up.courseId = c.id;
+                up.sem = null;
+                up.subjectId = null;
+                renderUpload();
+              },
+            })
+          );
+        });
+      }
+    }
+
+    const semWrap = $("up-sem-wrap");
+    const semGrid = $("up-sem-grid");
+    semGrid.innerHTML = "";
+    const readyForSem = isMore ? up.customBranch.trim().length >= 2 : Boolean(up.courseId);
+    if (!readyForSem) {
+      semWrap.hidden = true;
+      $("up-subj-wrap").hidden = true;
+      updateUploadSummary();
+      return;
+    }
+
+    semWrap.hidden = false;
+    const totalYears = isMore ? MORE_DEPTS[up.dept] : (courseById(up.courseId)?.y || 4);
+    for (let s = 1; s <= totalYears * 2; s++) {
+      semGrid.appendChild(
+        el("button", {
+          type: "button",
+          class: `sem-btn${up.sem === s ? " active" : ""}`,
+          onClick: () => {
+            haptic("select");
+            up.sem = s;
+            up.subjectId = null;
+            up.newSubjectMode = isMore;
+            renderUpload();
+          },
+        }, [el("b", { text: `Sem ${s}` })])
+      );
+    }
+
+    const subjWrap = $("up-subj-wrap");
+    const subjChips = $("up-subj-chips");
+    subjChips.innerHTML = "";
+    if (!up.sem) {
+      subjWrap.hidden = true;
+      updateUploadSummary();
+      return;
+    }
+
+    subjWrap.hidden = false;
+    if (isMore) {
+      up.newSubjectMode = true;
+      $("up-new-subj-toggle").hidden = true;
+      $("up-new-subj-box").hidden = false;
+      $("up-new-subj-input").value = up.newSubjectName;
+    } else {
+      $("up-new-subj-toggle").hidden = false;
+      const subs = DATA.subjects.filter((s) => s.k === up.courseId && s.s === up.sem);
+      if (!subs.length) up.newSubjectMode = true;
+      $("up-new-subj-toggle").textContent = up.newSubjectMode && subs.length ? "Pick Existing" : "+ New Subject";
+      subs.forEach((s) => {
+        subjChips.appendChild(
+          el("button", {
+            type: "button",
+            class: `chip${!up.newSubjectMode && up.subjectId === s.id ? " active" : ""}`,
+            text: s.n,
+            onClick: () => {
+              haptic("select");
+              up.newSubjectMode = false;
+              up.subjectId = s.id;
+              renderUpload();
+            },
+          })
+        );
+      });
+      $("up-new-subj-box").hidden = !up.newSubjectMode;
+      $("up-new-subj-input").value = up.newSubjectName;
+    }
+    updateUploadSummary();
+  }
+
+  function updateUploadSummary() {
+    const sum = $("up-summary");
+    const btn = $("up-submit-btn");
+    const isMore = Boolean(up.dept && MORE_DEPTS[up.dept]);
+
+    let valid = false;
+    let subjectLabel = "";
+    let courseText = "";
+
+    if (isMore) {
+      courseText = `${up.dept} (${up.customBranch.trim()})`;
+      subjectLabel = up.newSubjectName.trim();
+      valid = Boolean(up.sem && up.customBranch.trim().length >= 2 && subjectLabel.length >= 2);
+    } else if (up.courseId && up.sem) {
+      courseText = courseLabel(courseById(up.courseId));
+      if (up.newSubjectMode) {
+        subjectLabel = up.newSubjectName.trim();
+        valid = subjectLabel.length >= 2;
+      } else if (up.subjectId) {
+        const s = DATA.subjects.find((x) => x.id === up.subjectId);
+        subjectLabel = s ? s.n : "";
+        valid = Boolean(s);
+      }
+    }
+
+    if (!valid) {
+      sum.hidden = true;
+      btn.hidden = true;
+      return;
+    }
+    sum.hidden = false;
+    btn.hidden = false;
+    sum.textContent = `Ready: ${CAT_META[up.cat].icon} ${CAT_META[up.cat].full} · ${courseText} · Sem ${up.sem} · ${subjectLabel}`;
+  }
+
+  // ---------------- Rank & Help View
+  function renderRankView() {
+    const box = $("lb-list");
+    box.innerHTML = "";
+    if (!DATA.leaderboard || !DATA.leaderboard.length) {
+      box.appendChild(
+        el("div", { class: "empty" }, [
+          el("span", { class: "em", text: "🏆" }),
+          el("div", { text: "No approved uploads this month yet. Be the first!" }),
+        ])
+      );
+    } else {
+      DATA.leaderboard.forEach((row, idx) => {
+        box.appendChild(
+          el("div", { class: "lb-row" }, [
+            el("div", { class: "lb-left" }, [
+              el("span", { class: "lb-rank", text: MEDALS[idx] || `#${idx + 1}` }),
+              el("div", { style: "min-width:0;" }, [
+                el("div", { class: "lb-name", text: row.n }),
+                el("div", { class: "lb-sub", text: `${row.u} approved file${row.u === 1 ? "" : "s"}` }),
+              ]),
+            ]),
+            el("span", { class: "lb-gems", text: `💎 ${row.g}` }),
+          ])
+        );
+      });
+    }
+    const adminUser = (DATA.admin || "ixnagendra").replace(/^@/, "");
+    const msg = encodeURIComponent(`Hello! I am contacting you from ${DATA.title}. I need help with: `);
+    $("contact-tg").href = `https://t.me/${adminUser}?text=${msg}`;
+    $("contact-mail").href = `mailto:${DATA.email || "ixnagendra@hotmail.com"}`;
+  }
+
+  function switchView(view) {
+    state.view = view;
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    if (view === "upload") renderUpload();
+    if (view === "rank") renderRankView();
+  }
+
+  function bindEvents() {
+    $("theme-toggle").addEventListener("click", () => {
+      haptic("light");
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        haptic("select");
+        switchView(b.dataset.view);
+      });
+    });
+
+    $("toggle-more-depts").addEventListener("click", () => {
+      haptic("light");
+      state.showMoreDepts = !state.showMoreDepts;
+      renderDeptChips();
+    });
+
+    $("pin-course-btn").addEventListener("click", () => {
+      haptic("light");
+      if (state.courseId && state.sem) savePinned(state.courseId, state.sem);
+    });
+
+    $("pinned-clear").addEventListener("click", () => {
+      localStorage.removeItem("rmlau_pin");
+      renderPinned();
+      toast("Unpinned");
+    });
+
+    $("pinned-jump").addEventListener("click", () => {
+      const pin = loadPinned();
+      if (!pin) return;
+      haptic("light");
+      if (MORE_DEPTS[pin.course.d]) state.showMoreDepts = true;
+      selectDept(pin.course.d);
+      selectCourse(pin.course.id);
+      selectSem(pin.sem);
+    });
+
+    $("only-files-toggle").addEventListener("click", () => {
+      haptic("select");
+      state.onlyFiles = !state.onlyFiles;
+      $("only-files-toggle").classList.toggle("active", state.onlyFiles);
+      renderSubjectsList();
+    });
+
+    document.querySelectorAll("#cat-filter-chips .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        haptic("select");
+        state.catFilter = b.dataset.cat;
+        document.querySelectorAll("#cat-filter-chips .chip").forEach((x) => x.classList.toggle("active", x === b));
+        renderSubjectsList();
+      });
+    });
+
+    $("dl-all-btn").addEventListener("click", () => {
+      if (!state.courseId || !state.sem || state.catFilter === "all") return;
+      dispatchToBot(
+        { action: "download_all", c: state.catFilter, k: state.courseId, sem: state.sem },
+        `dlall_${state.catFilter}_${state.courseId}_${state.sem}`
+      );
+    });
+
+    let searchTimer = null;
+    $("search-input").addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      const val = e.target.value;
+      searchTimer = setTimeout(() => renderSearch(val), 80);
+    });
+    $("search-clear").addEventListener("click", () => {
+      $("search-input").value = "";
+      renderSearch("");
+      $("search-input").focus();
+    });
+
+    $("sheet-backdrop").addEventListener("click", closeSheet);
+    $("sheet-close").addEventListener("click", closeSheet);
+
+    // Upload events
+    document.querySelectorAll("#up-cat-chips .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        haptic("select");
+        up.cat = b.dataset.upcat;
+        renderUpload();
+      });
+    });
+    $("up-toggle-more").addEventListener("click", () => {
+      haptic("light");
+      up.showMoreDepts = !up.showMoreDepts;
+      renderUpload();
+    });
+    $("up-custom-branch").addEventListener("input", (e) => {
+      up.customBranch = e.target.value;
+      const wasHidden = $("up-sem-wrap").hidden;
+      if (wasHidden && up.customBranch.trim().length >= 2) {
+        const pos = e.target.selectionStart;
+        renderUpload();
+        const inp = $("up-custom-branch");
+        inp.focus();
+        inp.setSelectionRange?.(pos, pos);
+      } else {
+        if (up.customBranch.trim().length < 2) {
+          $("up-sem-wrap").hidden = true;
+          $("up-subj-wrap").hidden = true;
+        }
+        updateUploadSummary();
+      }
+    });
+    $("up-new-subj-toggle").addEventListener("click", () => {
+      haptic("select");
+      up.newSubjectMode = !up.newSubjectMode;
+      if (up.newSubjectMode) up.subjectId = null;
+      renderUpload();
+    });
+    $("up-new-subj-input").addEventListener("input", (e) => {
+      up.newSubjectName = e.target.value;
+      updateUploadSummary();
+    });
+    $("up-submit-btn").addEventListener("click", () => {
+      const isMore = Boolean(up.dept && MORE_DEPTS[up.dept]);
+      if (isMore) {
+        dispatchToBot({
+          action: "upload",
+          c: up.cat,
+          dept: up.dept,
+          branch: up.customBranch.trim(),
+          sem: up.sem,
+          new_s: up.newSubjectName.trim(),
+        });
+        return;
+      }
+      if (up.newSubjectMode) {
+        dispatchToBot({
+          action: "upload",
+          c: up.cat,
+          k: up.courseId,
+          sem: up.sem,
+          new_s: up.newSubjectName.trim(),
+        });
+        return;
+      }
+      dispatchToBot(
+        { action: "upload", c: up.cat, s: up.subjectId },
+        `upload_${up.cat}_${up.courseId}_${up.sem}_${up.subjectId}`
+      );
+    });
+  }
+
+  async function init() {
+    initTelegram();
+    bindEvents();
+    await loadData();
+
+    $("app-title").textContent = `🎓 ${DATA.title}`;
+    const filesN = DATA.stats?.files ?? DATA.files.length;
+    const subjN = DATA.stats?.subjects ?? DATA.subjects.length;
+    $("stat-files").textContent = `📄 ${filesN} file${filesN === 1 ? "" : "s"} · 📚 ${subjN} subject${subjN === 1 ? "" : "s"}`;
+    if (DATA.updated) $("stat-updated").textContent = `· Updated ${DATA.updated}`;
+
+    renderPinned();
+    renderDeptChips();
+    const pin = loadPinned();
+    if (pin) {
+      if (MORE_DEPTS[pin.course.d]) state.showMoreDepts = true;
+      selectDept(pin.course.d);
+      selectCourse(pin.course.id);
+      selectSem(pin.sem);
+    } else {
+      selectDept("B.Tech");
+    }
+  }
+
+  init();
+})();
 </script>
-
 </body>
 </html>
