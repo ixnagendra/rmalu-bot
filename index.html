@@ -114,6 +114,15 @@
   .dd-item.on { color: var(--accent); font-weight: 650; }
   .dd-item.on::after { content: "✓"; font-size: .9rem; }
 
+  /* on pick, the list closes from bottom to top: the lowest option leaves first */
+  .dd-item { transition: background .2s, opacity .3s var(--ease), transform .3s var(--ease); }
+  .dd.closing .dd-menu { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s var(--ease), opacity .35s; }
+  .dd.closing .dd-item:not(.picked) {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition-delay: calc((var(--n) - var(--i)) * 30ms);
+  }
+
   /* semester & category */
   .grid { display: grid; gap: 8px; }
   .grid.sem { grid-template-columns: repeat(4, 1fr); }
@@ -166,7 +175,7 @@
     <div class="brand-mark">📚</div>
     <div>
       <h1>Paper Bank</h1>
-      <p>PYQ, notes aur syllabus, ek jagah</p>
+      <p>Previous papers, notes and syllabus in one place</p>
     </div>
   </div>
 
@@ -181,7 +190,7 @@
   <section class="step">
     <div class="step-title">Department</div>
     <div class="dd" id="ddDept">
-      <button type="button" class="dd-trigger"><span class="dd-value placeholder">Department chuno</span><span class="dd-chev"></span></button>
+      <button type="button" class="dd-trigger"><span class="dd-value placeholder">Select department</span><span class="dd-chev"></span></button>
       <div class="dd-menu"><div><div class="dd-list"></div></div></div>
     </div>
   </section>
@@ -190,7 +199,7 @@
     <div>
       <div class="step-title">Branch</div>
       <div class="dd" id="ddBranch">
-        <button type="button" class="dd-trigger"><span class="dd-value placeholder">Branch chuno</span><span class="dd-chev"></span></button>
+        <button type="button" class="dd-trigger"><span class="dd-value placeholder">Select branch</span><span class="dd-chev"></span></button>
         <div class="dd-menu"><div><div class="dd-list"></div></div></div>
       </div>
     </div>
@@ -218,7 +227,7 @@
 </div>
 
 <div class="bottom">
-  <button type="button" class="go" id="go" disabled>Pehle department chuno</button>
+  <button type="button" class="go" id="go" disabled>Select a department</button>
 </div>
 
 <script>
@@ -251,7 +260,7 @@
   function branchNeeded() { return Boolean(state.dept && COURSES[state.dept].branches.length); }
   function branchDone() { return !branchNeeded() || Boolean(state.branch); }
 
-  // Generic dropdown: opens a list, closes smoothly on select
+  // Generic dropdown: opens a list, drifts the other options away on select
   function setupDropdown(root, getOptions, onPick) {
     const trigger = root.querySelector(".dd-trigger");
     const valueEl = root.querySelector(".dd-value");
@@ -268,16 +277,25 @@
       valueEl.textContent = selected || placeholder;
       valueEl.classList.toggle("placeholder", !selected);
       list.innerHTML = "";
-      getOptions().forEach((opt) => {
+      const opts = getOptions();
+      list.style.setProperty("--n", opts.length);
+      opts.forEach((opt, idx) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "dd-item" + (opt === selected ? " on" : "");
+        b.style.setProperty("--i", idx);
         b.textContent = opt;
         b.addEventListener("click", (e) => {
           e.stopPropagation();
           haptic();
-          root.classList.remove("open");
-          onPick(opt);
+          b.classList.add("picked");
+          valueEl.textContent = opt;
+          valueEl.classList.remove("placeholder");
+          root.classList.add("closing");
+          setTimeout(() => {
+            root.classList.remove("open", "closing");
+            onPick(opt);
+          }, 600);
         });
         list.appendChild(b);
       });
@@ -305,9 +323,8 @@
   function show(id, on) { $(id).classList.toggle("open", on); }
 
   function renderBranchArea() {
-    const need = branchNeeded();
-    show("branchWrap", need);
-    ddBranch.refresh(state.branch, "Branch chuno");
+    show("branchWrap", branchNeeded());
+    ddBranch.refresh(state.branch, "Select branch");
   }
 
   function renderSems() {
@@ -353,7 +370,7 @@
   }
 
   function refreshAll() {
-    ddDept.refresh(state.dept, "Department chuno");
+    ddDept.refresh(state.dept, "Select department");
     renderBranchArea();
     renderSems();
     document.querySelectorAll("#cats .pick").forEach((x) => x.classList.toggle("on", x.dataset.cat === state.cat));
@@ -363,22 +380,22 @@
     const hint = $("hint");
     if (isReady()) {
       go.disabled = false;
-      go.textContent = state.mode === "download" ? "Files dikhao" : "Upload shuru karo";
+      go.textContent = state.mode === "download" ? "Show files" : "Start upload";
       const cat = document.querySelector(`#cats .pick[data-cat="${state.cat}"]`).textContent;
-      hint.textContent = `${state.dept}${state.branch ? " · " + state.branch : ""} · Sem ${state.sem} · ${cat}`;
+      hint.textContent = `${state.dept}${state.branch ? " · " + state.branch : ""} · Semester ${state.sem} · ${cat}`;
     } else {
       go.disabled = true;
-      go.textContent = !state.dept ? "Pehle department chuno"
-        : !branchDone() ? "Branch chuno"
-        : !state.sem ? "Semester chuno"
-        : "Category chuno";
+      go.textContent = !state.dept ? "Select a department"
+        : !branchDone() ? "Select a branch"
+        : !state.sem ? "Select a semester"
+        : "Select a category";
       hint.textContent = "";
     }
   }
 
   $("go").addEventListener("click", () => {
     if (!isReady()) return;
-    if (!tg) { $("hint").textContent = "Ye page Telegram ke andar hi kaam karega."; return; }
+    if (!tg) { $("hint").textContent = "This page works inside Telegram."; return; }
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
     // Payload bot.py expects: mode, semester, category. Department and branch are already saved in the bot.
     tg.sendData(JSON.stringify({
