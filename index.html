@@ -207,11 +207,20 @@
 
   <section class="step collapse" id="semWrap">
     <div>
-      <div class="step-title">Semester</div>
+      <div class="step-title">Course year / semester</div>
       <div class="grid sem" id="sems"></div>
     </div>
   </section>
 
+  <section class="step collapse" id="subjectWrap">
+    <div>
+      <div class="step-title">Subject</div>
+      <div class="dd" id="ddSubject">
+        <button type="button" class="dd-trigger"><span class="dd-value placeholder">Select subject</span><span class="dd-chev"></span></button>
+        <div class="dd-menu"><div><div class="dd-list"></div></div></div>
+      </div>
+    </div>
+  </section>
   <section class="step collapse" id="catWrap">
     <div>
       <div class="step-title">Category</div>
@@ -246,14 +255,15 @@
     "MBA":    { years: 2, branches: MBA },
     "BBA":    { years: 3, branches: [] },
     "BA":     { years: 3, branches: [] },
+    "MA":     { years: 2, branches: [], annualYears: 2 },
     "BSc":    { years: 3, branches: [] },
-    "MSc":    { years: 2, branches: [] },
+    "MSc":    { years: 2, branches: [], annualYears: 2 },
     "B.Com":  { years: 3, branches: [] },
     "M.Com":  { years: 2, branches: [] },
     "LLB":    { years: 3, branches: [] },
   };
 
-  const state = { mode: "download", dept: null, branch: "", sem: null, cat: null };
+  const state = { mode: "download", dept: null, branch: "", sem: null, periodType: null, cat: null, subject: null };
   const $ = (id) => document.getElementById(id);
   const haptic = () => tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
 
@@ -303,16 +313,47 @@
     return root;
   }
 
+  let catalog = [];
+  const ADD_SUBJECT = "+ Add a new subject";
+  const ddSubject = setupDropdown($("ddSubject"), () => {
+    const names = catalog.filter(r => r.department === state.dept &&
+      (r.branch === state.branch || r.branch === "") &&
+      r.stage_type === state.periodType && r.semester === state.sem).map(r => r.name);
+    return [...new Set(names)].sort((a,b) => a.localeCompare(b)).concat(ADD_SUBJECT);
+  }, (name) => {
+    if (name === ADD_SUBJECT) {
+      if (!tg) { $("hint").textContent = "This page works inside Telegram."; return; }
+      tg.sendData(JSON.stringify({mode:"subject", semester:state.sem,
+        periodType:state.periodType, periodNumber:state.sem, category:"pyq"}));
+      return;
+    }
+    state.subject = name;
+    refreshAll();
+  });
+  async function loadCatalog() {
+    try {
+      const response = await fetch("./catalog", {cache:"no-store"});
+      if (!response.ok) throw new Error("Catalog unavailable");
+      catalog = await response.json();
+      refreshAll();
+    } catch (_) {
+      $("hint").textContent = "Subject list could not be loaded. Please reopen the Library.";
+    }
+  }
   const ddDept = setupDropdown($("ddDept"), () => Object.keys(COURSES), (d) => {
     state.dept = d;
     state.branch = "";
     state.sem = null;
+    state.periodType = null;
+    state.subject = null;
     refreshAll();
   });
 
   const ddBranch = setupDropdown($("ddBranch"), () => branchNeeded() ? COURSES[state.dept].branches : [], (b) => {
     state.branch = b;
     state.sem = null;
+    state.periodType = null;
+    state.subject = null;
     refreshAll();
   });
 
@@ -331,19 +372,28 @@
     const box = $("sems");
     box.innerHTML = "";
     if (!state.dept || !branchDone()) { show("semWrap", false); return; }
-    const total = COURSES[state.dept].years * 2;
-    for (let i = 1; i <= total; i++) {
+    const course = COURSES[state.dept];
+    const choices = [];
+    for (let i = 1; i <= course.years * 2; i++) {
+      choices.push({ type: "semester", number: i, label: `Semester ${i}` });
+    }
+    for (let i = 1; i <= (course.annualYears || 0); i++) {
+      choices.push({ type: "year", number: i, label: i === 1 ? "Year 1 · Previous" : "Year 2 · Final" });
+    }
+    choices.forEach((choice) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "pick" + (state.sem === i ? " on" : "");
-      b.textContent = i;
+      b.className = "pick" + (state.periodType === choice.type && state.sem === choice.number ? " on" : "");
+      b.textContent = choice.label;
       b.addEventListener("click", () => {
         haptic();
-        state.sem = i;
+        state.sem = choice.number;
+        state.periodType = choice.type;
+        state.subject = null;
         refreshAll();
       });
       box.appendChild(b);
-    }
+    });
     show("semWrap", true);
   }
 
@@ -366,15 +416,17 @@
   });
 
   function isReady() {
-    return Boolean(state.dept && branchDone() && state.sem && state.cat);
+    return Boolean(state.dept && branchDone() && state.sem !== null && state.periodType && state.subject && state.cat);
   }
 
   function refreshAll() {
     ddDept.refresh(state.dept, "Select department");
     renderBranchArea();
     renderSems();
+    show("subjectWrap", Boolean(state.dept && branchDone() && state.sem !== null));
+    ddSubject.refresh(state.subject, "Select subject");
     document.querySelectorAll("#cats .pick").forEach((x) => x.classList.toggle("on", x.dataset.cat === state.cat));
-    show("catWrap", Boolean(state.dept && branchDone() && state.sem));
+    show("catWrap", Boolean(state.dept && branchDone() && state.sem !== null));
 
     const go = $("go");
     const hint = $("hint");
@@ -382,13 +434,16 @@
       go.disabled = false;
       go.textContent = state.mode === "download" ? "Show files" : "Start upload";
       const cat = document.querySelector(`#cats .pick[data-cat="${state.cat}"]`).textContent;
-      hint.textContent = `${state.dept}${state.branch ? " · " + state.branch : ""} · Semester ${state.sem} · ${cat} — shared papers follow CSV mappings`;
+      const period = state.periodType === "year"
+        ? (state.sem === 1 ? "Year 1 (Previous)" : "Year 2 (Final)")
+        : `Semester ${state.sem}`;
+      hint.textContent = `${state.dept}${state.branch ? " · " + state.branch : ""} · ${period} · ${cat} — shared papers follow CSV mappings`;
     } else {
       go.disabled = true;
       go.textContent = !state.dept ? "Select a department"
         : !branchDone() ? "Select a branch"
-        : !state.sem ? "Select a semester"
-        : "Select a category";
+        : state.sem === null ? "Select course year / semester"
+        : !state.subject ? "Select a subject" : "Select a category";
       hint.textContent = "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
     }
   }
@@ -397,15 +452,20 @@
     if (!isReady()) return;
     if (!tg) { $("hint").textContent = "This page works inside Telegram."; return; }
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-    // Payload bot.py expects: mode, semester, category. Department and branch are already saved in the bot.
+    // Department and branch are already saved in the bot. periodType separates
+    // old annual Year 1/2 papers from modern Semester 1/2 papers.
     tg.sendData(JSON.stringify({
       mode: state.mode,
       semester: state.sem,
+      periodType: state.periodType,
+      periodNumber: state.sem,
       category: state.cat,
+      subject: state.subject,
     }));
   });
 
   refreshAll();
+  loadCatalog();
 </script>
 </body>
 </html>
