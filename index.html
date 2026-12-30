@@ -223,7 +223,7 @@
     </div>
   </section>
 
-  <p class="hint" id="hint"></p>
+  <p class="hint" id="hint">Common papers are shown for every mapped course. Syllabus files use the Syllabus category.</p>
 </div>
 
 <div class="bottom">
@@ -382,14 +382,14 @@
       go.disabled = false;
       go.textContent = state.mode === "download" ? "Show files" : "Start upload";
       const cat = document.querySelector(`#cats .pick[data-cat="${state.cat}"]`).textContent;
-      hint.textContent = `${state.dept}${state.branch ? " · " + state.branch : ""} · Semester ${state.sem} · ${cat}`;
+      hint.textContent = `${state.dept}${state.branch ? " · " + state.branch : ""} · Semester ${state.sem} · ${cat} — shared papers follow CSV mappings`;
     } else {
       go.disabled = true;
       go.textContent = !state.dept ? "Select a department"
         : !branchDone() ? "Select a branch"
         : !state.sem ? "Select a semester"
         : "Select a category";
-      hint.textContent = "";
+      hint.textContent = "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
     }
   }
 
