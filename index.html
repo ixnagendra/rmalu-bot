@@ -275,30 +275,33 @@
   };
 
   const state = { mode: "download", dept: null, branch: "", sem: null, periodType: null, cat: null,
-                  subject: "", subjectLabel: "", subjectPicked: false, addNew: false };
+                  subject: "", subjectLabel: "", addNew: false };
 
-  // The bot puts every course's subject list in the link, either plain (?subs=) or zlib-packed (?c=):
-  //   dept~branch~s3:Maths|!Pending one;dept~branch~y1:...      ("!" = waiting for admin approval)
+  // The bot puts the saved course and its subject list in the link:
+  // ?dept=..&branch=..&subs=s1:Maths|!Pending;s2:...  ("!" marks a subject waiting for approval)
   const params = new URLSearchParams(location.search);
-  const CATALOG = {};
-  async function loadCatalog() {
-    let text = params.get("subs") || "";
-    const packed = params.get("c");
-    if (!text && packed) {
-      try {
-        const b64 = packed.replace(/-/g, "+").replace(/_/g, "/");
-        const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
-        const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
-        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
-        text = await new Response(stream).text();
-      } catch (err) { text = ""; }
-    }
-    text.split(";").forEach((part) => {
-      const i = part.indexOf(":");
-      if (i < 1) return;
-      CATALOG[part.slice(0, i)] = part.slice(i + 1).split("|").filter(Boolean)
-        .map((n) => n.startsWith("!") ? { name: n.slice(1), pending: true } : { name: n });
+  const SAVED = { dept: params.get("dept") || "", branch: params.get("branch") || "" };
+  const SUBJECTS = {};
+  // Built-in subject list, same as SEED_SUBJECTS in bot.py.
+  const BUILTIN = {"B.Com~~s1":["Compulsory Co-Curricular Objective","Food Nutrition and Hygiene","Geography Physical Geography"],"B.Com~~s2":["Compulsory Co-Curricular Objective","First Aid Health"],"B.Com~~s3":["Compulsory Co-Curricular Objective"],"B.Tech~AI and ML~s3":["Environmental Science","Technical Communication"],"B.Tech~AI and ML~s4":["Civil Structural Analysis","Maths IV"],"B.Tech~Civil~s1":["Chemistry","Mathematics I","Professional English","Programming for Problem Solving"],"B.Tech~Civil~s2":["Basic Electrical Engineering","Basic Electronics Engineering","Mathematics II","Physics"],"B.Tech~Civil~s3":["Civil Engineering Basic Surveying","Environmental Science","Technical Communication"],"B.Tech~Civil~s4":["Civil Concrete Technology","Civil Structural Analysis","Maths IV","Open Channel Flow"],"B.Tech~Computer Science~s1":["Basic Electrical Engineering","Basic Electronics Engineering","Mathematics I","Physics"],"B.Tech~Computer Science~s2":["Chemistry","Mathematics II","Professional English","Programming for Problem Solving"],"B.Tech~Computer Science~s3":["Computer Architecture and Organization","Computer System Security","Data Structures and Algorithms","Digital Logic and Design","Discrete Structures and Theory of Logic","Energy Science and Engineering","Environmental Science","Technical Communication"],"B.Tech~Computer Science~s4":["Civil Structural Analysis","Computer Architecture and Organization","Maths IV","Operating Systems","Python Programming","Theory of Computation","Universal Human Values"],"B.Tech~Data Science~s3":["Environmental Science","Technical Communication"],"B.Tech~Data Science~s4":["Civil Structural Analysis","Maths IV"],"B.Tech~Electrical~s1":["Basic Electrical Engineering","Basic Electronics Engineering","Mathematics I","Physics"],"B.Tech~Electrical~s2":["Chemistry","Mathematics II","Professional English","Programming for Problem Solving"],"B.Tech~Electrical~s3":["Environmental Science","Technical Communication"],"B.Tech~Electrical~s4":["Civil Structural Analysis","Electromagnetic Field Theory","Maths IV"],"B.Tech~Electronics and Communication~s1":["Chemistry","Mathematics I","Professional English","Programming for Problem Solving"],"B.Tech~Electronics and Communication~s2":["Basic Electrical Engineering","Basic Electronics Engineering","Mathematics II","Physics"],"B.Tech~Electronics and Communication~s3":["Computer Architecture and Organization","Digital System Design","Electronic Devices","Environmental Science","Network Analysis and Synthesis","Technical Communication"],"B.Tech~Electronics and Communication~s4":["Civil Structural Analysis","Electromagnetic Fields And Waves","Linear Integrated Circuits","Maths IV","Signals and Systems"],"B.Tech~IT~s1":["Chemistry","Mathematics I","Professional English","Programming for Problem Solving"],"B.Tech~IT~s2":["Basic Electrical Engineering","Basic Electronics Engineering","Mathematics II","Physics"],"B.Tech~IT~s3":["Computer Architecture and Organization","Data Structures","Discrete Structures and Theory of Logic","Electronics Engineering","Environmental Science","Technical Communication"],"B.Tech~IT~s4":["Civil Structural Analysis","Maths IV"],"B.Tech~Mechanical~s1":["Basic Electrical Engineering","Basic Electronics Engineering","Mathematics I","Physics"],"B.Tech~Mechanical~s2":["Chemistry","Mathematics II","Professional English","Programming for Problem Solving"],"B.Tech~Mechanical~s3":["Environmental Science","Technical Communication"],"B.Tech~Mechanical~s4":["Civil Structural Analysis","Maths IV"],"BA~~s1":["Compulsory Co-Curricular Objective","Food Nutrition and Hygiene","Geography Physical Geography","Hindi","Hs Fundamentals Nutrition Human Development","Indian Constitution","Mathematics I","Principles of Micro Economics"],"BA~~s2":["Compulsory Co-Curricular Objective","First Aid Health","Mathematics I"],"BA~~s3":["Mathematics I"],"BBA~~s1":["Compulsory Co-Curricular Objective","Food Nutrition and Hygiene"],"BBA~~s2":["Compulsory Co-Curricular Objective","First Aid Health"],"BBA~~s3":["Compulsory Co-Curricular Objective"],"BCA~~s1":["Compulsory Co-Curricular Objective","Computer System Architecture","Food Nutrition and Hygiene","Foundation Mathematics Computer Applications","Introduction To Innovation Entrepreneurship","Mathematical Foundation Computer Application","Programming Principles Using Python"],"BCA~~s2":["Business Communication","Compulsory Co-Curricular Objective","Data Structures and Algorithms","Discrete Mathematics","First Aid Health","Introduction To Soft Computing","Object Oriented Programming using C++"],"BCA~~s3":["Compulsory Co-Curricular Objective"],"BSc~~s1":["Ag Fundamentals Agronomy","Ag Fundamentals Genetics","Chemistry Fundamentals Chemistry","Compulsory Co-Curricular Objective","Food Nutrition and Hygiene","Geography Physical Geography","Hindi","Indian Constitution","Mathematics I","Physics Mathematical Physics Newtonian Mechanics"],"BSc~~s2":["Chemistry Bio Organic Medicinal Chemistry","Compulsory Co-Curricular Objective","First Aid Health","Fundamentals Of Horticulture","Mathematics I","PHYSICS Thermal Physics & Semiconductor Devices","Zoology"],"BSc~~s3":["Chemistry Chemical Dynamics Coordination","Compulsory Co-Curricular Objective","Mathematics I"],"LLB~~s1":["Five Year Economics","Five Year General English","Five Year History","Five Year Public International Law","Five Year Sociology Introduction To Sociology"],"MA~~s1":["Economics Problems Indian Economy Basic Issues","Economics Statistical Methods","Education Measurement Evaluation Education","Education Methodology Educational Research","Education Sociological Bases Education","English Chaucer To Marlowe","English Donne To Fielding","English William Shakespeare","Physics Mathematical Physics Newtonian Mechanics","Principles of Micro Economics"],"MA~~s4":["Political Science Political Thinkers Modern India"],"MA~~y1":["Advanced Abstract Algebra","Advanced Real Analysis And Measure Theory","Differential Geometry Of Manifolds","Fluid Mechanics","Topology"],"MA~~y2":["Advanced Riemannian Geometry","Dynamics Of Rigid Bodies And Analytical","Functional Analysis","Fuzzy Sets And Their Applications","Operations Research"],"MSc~~s1":["Chemistry Chemical Kinetics Thermodynamics","Chemistry Spectroscopy","Chemistry Symmetry Molecular Vibration","Entomology Insect Systematic"],"MSc~~s2":["CHEMISTRY Advanced Quantum Mechanics","Environmental Science"],"MSc~~y1":["Advanced Abstract Algebra","Advanced Real Analysis And Measure Theory","Differential Geometry Of Manifolds","Fluid Mechanics","Organic Chemistry 226","Physical Chemistry","Special Topics In Inorganic Chemistry","Topology"],"MSc~~y2":["Advanced Riemannian Geometry","Dynamics Of Rigid Bodies And Analytical","Functional Analysis","Fuzzy Sets And Their Applications","Inorganic Chemistry","Inorganic Spectroscopy And Bioinorganic","Operations Research","Symmetry And Spectroscopy"]};
+  Object.entries(BUILTIN).forEach(([key, names]) => { SUBJECTS[key] = names.map((name) => ({ name })); });
+  // Subjects from the bot's link are merged in (new and pending ones).
+  const addSubjects = (text) => text.split(";").forEach((part) => {
+    const i = part.indexOf(":");
+    if (i < 1) return;
+    const list = SUBJECTS[part.slice(0, i)] || (SUBJECTS[part.slice(0, i)] = []);
+    part.slice(i + 1).split("|").filter(Boolean).forEach((n) => {
+      const item = n.startsWith("!") ? { name: n.slice(1), pending: true } : { name: n };
+      if (!list.some((x) => x.name.toLowerCase() === item.name.toLowerCase())) list.push(item);
     });
+  });
+  addSubjects(params.get("subs") || "");
+  // Long subject lists arrive zlib-compressed in "c".
+  if (params.get("c")) {
+    const raw = atob(params.get("c").replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate")))
+      .text().then((text) => { addSubjects(text); refreshAll(); });
   }
   const ADD_NEW = "➕ Add a new subject";
   const ALL_SUBJECTS = "All subjects";
@@ -372,25 +375,29 @@
   function resetSubject() {
     state.subject = "";
     state.subjectLabel = "";
-    state.subjectPicked = false;
     state.addNew = false;
     $("newSubject").value = "";
   }
+  function onSavedCourse() { return state.dept === SAVED.dept && state.branch === SAVED.branch; }
   function periodKey() { return (state.periodType === "year" ? "y" : "s") + state.sem; }
-  function subjectList() { return CATALOG[`${state.dept}~${state.branch}~${periodKey()}`] || []; }
 
   const ddSubject = setupDropdown($("ddSubject"), () => {
-    if (state.mode === "download") {
-      return [ALL_SUBJECTS].concat(subjectList().filter((x) => !x.pending).map((x) => x.name));
-    }
-    return subjectList().map((x) => x.pending ? x.name + PENDING_TAG : x.name).concat([ADD_NEW]);
+    const list = SUBJECTS[`${state.dept}~${state.branch}~${periodKey()}`] || [];
+    const names = list.map((x) => x.pending ? x.name + PENDING_TAG : x.name);
+    return state.mode === "upload" ? names.concat([ADD_NEW]) : [ALL_SUBJECTS].concat(names);
   }, (label) => {
     $("newSubject").value = "";
-    state.subjectLabel = label;
-    state.subjectPicked = true;
-    state.addNew = label === ADD_NEW;
-    if (label === ADD_NEW || label === ALL_SUBJECTS) state.subject = "";
-    else state.subject = label.endsWith(PENDING_TAG) ? label.slice(0, -PENDING_TAG.length) : label;
+    if (label === ADD_NEW) {
+      state.addNew = true;
+      state.subject = "";
+      state.subjectLabel = ADD_NEW;
+    } else if (label === ALL_SUBJECTS) {
+      resetSubject();
+    } else {
+      state.addNew = false;
+      state.subjectLabel = label;
+      state.subject = label.endsWith(PENDING_TAG) ? label.slice(0, -PENDING_TAG.length) : label;
+    }
     refreshAll();
   });
 
@@ -451,19 +458,20 @@
     b.addEventListener("click", () => {
       haptic();
       state.mode = b.dataset.mode;
-      resetSubject();
       $("seg").dataset.mode = state.mode;
       document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x === b));
+      resetSubject();
       refreshAll();
     });
   });
 
-  function subjectStepOpen() { return Boolean(state.dept && branchDone() && state.sem !== null); }
+  function subjectStepOpen() {
+    return Boolean(state.dept && branchDone() && state.sem !== null && (state.mode !== "upload" || onSavedCourse()));
+  }
 
   function isReady() {
-    const base = Boolean(state.dept && branchDone() && state.sem !== null && state.periodType
-      && state.subjectPicked && state.cat);
-    return state.mode === "upload" ? base && Boolean(state.subject) : base;
+    const base = Boolean(state.dept && branchDone() && state.sem !== null && state.periodType && state.cat);
+    return state.mode === "upload" ? base && onSavedCourse() && Boolean(state.subject) : base;
   }
 
   function refreshAll() {
@@ -474,11 +482,12 @@
 
     const subjOpen = subjectStepOpen();
     show("subjWrap", subjOpen);
-    ddSubject.refresh(state.subjectLabel, "Select subject");
-    $("newSubject").hidden = !(subjOpen && upload && state.addNew);
+    ddSubject.refresh(state.subjectLabel, upload ? "Select subject" : ALL_SUBJECTS);
+    $("newSubject").hidden = !(subjOpen && state.addNew);
 
     document.querySelectorAll("#cats .pick").forEach((x) => x.classList.toggle("on", x.dataset.cat === state.cat));
-    show("catWrap", subjOpen && state.subjectPicked && (!upload || Boolean(state.subject)));
+    const periodChosen = Boolean(state.dept && branchDone() && state.sem !== null);
+    show("catWrap", periodChosen && (!upload || (onSavedCourse() && Boolean(state.subject))));
 
     const go = $("go");
     const hint = $("hint");
@@ -490,17 +499,20 @@
         ? (state.sem === 1 ? "Year 1 (Previous)" : "Year 2 (Final)")
         : `Semester ${state.sem}`;
       const course = `${state.dept}${state.branch ? " · " + state.branch : ""}`;
-      hint.textContent = `${course} · ${period}${state.subject ? " · " + state.subject : ""} · ${cat}`
-        + (upload && state.addNew ? " — a new subject needs admin approval" : "");
+      hint.textContent = upload
+        ? `${course} · ${period} · ${state.subject} · ${cat}` + (state.addNew ? " — a new subject needs admin approval" : "")
+        : `${course} · ${period} · ${state.subject ? state.subject + " · " : ""}${cat} — shared papers follow CSV mappings`;
     } else {
       go.disabled = true;
       go.textContent = !state.dept ? "Select a department"
         : !branchDone() ? "Select a branch"
         : state.sem === null ? "Select course year / semester"
-        : !state.subjectPicked ? "Select a subject"
-        : (upload && !state.subject) ? "Type the subject name"
+        : (upload && !onSavedCourse()) ? "Upload uses your saved course"
+        : (upload && !state.subject) ? (state.addNew ? "Type the subject name" : "Select a subject")
         : "Select a category";
-      hint.textContent = "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
+      hint.textContent = (upload && state.sem !== null && !onSavedCourse())
+        ? "Uploads from this page go to your saved department and branch. Use Change Department in the bot to switch."
+        : "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
     }
   }
 
@@ -509,7 +521,7 @@
     if (!tg) { $("hint").textContent = "This page works inside Telegram."; return; }
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
     // periodType separates old annual Year 1/2 papers from modern Semester 1/2 papers.
-    // An empty subject in Download mode means "all subjects".
+    // dept and branch let the bot serve the course shown here; subject is used for uploads.
     tg.sendData(JSON.stringify({
       mode: state.mode,
       dept: state.dept,
@@ -522,7 +534,12 @@
     }));
   });
 
-  loadCatalog().then(refreshAll);
+  // Start on the course saved in the bot.
+  if (COURSES[SAVED.dept]) {
+    state.dept = SAVED.dept;
+    if (COURSES[SAVED.dept].branches.includes(SAVED.branch)) state.branch = SAVED.branch;
+  }
+
   refreshAll();
 </script>
 </body>
