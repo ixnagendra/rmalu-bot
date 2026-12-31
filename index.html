@@ -162,6 +162,15 @@
   .go:active { transform: scale(.98); }
   .go:disabled { opacity: .4; box-shadow: none; cursor: default; }
 
+  /* new subject input */
+  .field {
+    display: block; width: 100%; margin-top: 8px; padding: 14px 16px; border: 0; border-radius: 14px;
+    background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+    font-size: 0.98rem; font-family: inherit; outline: none;
+  }
+  .field[hidden] { display: none; }
+  .field::placeholder { color: var(--muted); }
+
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
@@ -212,15 +221,17 @@
     </div>
   </section>
 
-  <section class="step collapse" id="subjectWrap">
+  <section class="step collapse" id="subjWrap">
     <div>
       <div class="step-title">Subject</div>
       <div class="dd" id="ddSubject">
         <button type="button" class="dd-trigger"><span class="dd-value placeholder">Select subject</span><span class="dd-chev"></span></button>
         <div class="dd-menu"><div><div class="dd-list"></div></div></div>
       </div>
+      <input class="field" id="newSubject" type="text" maxlength="60" autocomplete="off" placeholder="Type the new subject name" hidden>
     </div>
   </section>
+
   <section class="step collapse" id="catWrap">
     <div>
       <div class="step-title">Category</div>
@@ -263,7 +274,22 @@
     "LLB":    { years: 3, branches: [] },
   };
 
-  const state = { mode: "download", dept: null, branch: "", sem: null, periodType: null, cat: null, subject: null };
+  const state = { mode: "download", dept: null, branch: "", sem: null, periodType: null, cat: null,
+                  subject: "", subjectLabel: "", addNew: false };
+
+  // The bot puts the saved course and its subject list in the link:
+  // ?dept=..&branch=..&subs=s1:Maths|!Pending;s2:...  ("!" marks a subject waiting for approval)
+  const params = new URLSearchParams(location.search);
+  const SAVED = { dept: params.get("dept") || "", branch: params.get("branch") || "" };
+  const SUBJECTS = {};
+  (params.get("subs") || "").split(";").forEach((part) => {
+    const i = part.indexOf(":");
+    if (i < 1) return;
+    SUBJECTS[part.slice(0, i)] = part.slice(i + 1).split("|").filter(Boolean)
+      .map((n) => n.startsWith("!") ? { name: n.slice(1), pending: true } : { name: n });
+  });
+  const ADD_NEW = "➕ Add a new subject";
+  const PENDING_TAG = " (pending approval)";
   const $ = (id) => document.getElementById(id);
   const haptic = () => tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
 
@@ -313,47 +339,51 @@
     return root;
   }
 
-  let catalog = [];
-  const ADD_SUBJECT = "+ Add a new subject";
-  const ddSubject = setupDropdown($("ddSubject"), () => {
-    const names = catalog.filter(r => r.department === state.dept &&
-      (r.branch === state.branch || r.branch === "") &&
-      r.stage_type === state.periodType && r.semester === state.sem).map(r => r.name);
-    return [...new Set(names)].sort((a,b) => a.localeCompare(b)).concat(ADD_SUBJECT);
-  }, (name) => {
-    if (name === ADD_SUBJECT) {
-      if (!tg) { $("hint").textContent = "This page works inside Telegram."; return; }
-      tg.sendData(JSON.stringify({mode:"subject", semester:state.sem,
-        periodType:state.periodType, periodNumber:state.sem, category:"pyq"}));
-      return;
-    }
-    state.subject = name;
-    refreshAll();
-  });
-  async function loadCatalog() {
-    try {
-      const response = await fetch("./catalog", {cache:"no-store"});
-      if (!response.ok) throw new Error("Catalog unavailable");
-      catalog = await response.json();
-      refreshAll();
-    } catch (_) {
-      $("hint").textContent = "Subject list could not be loaded. Please reopen the Library.";
-    }
-  }
   const ddDept = setupDropdown($("ddDept"), () => Object.keys(COURSES), (d) => {
     state.dept = d;
     state.branch = "";
+    resetSubject();
     state.sem = null;
     state.periodType = null;
-    state.subject = null;
     refreshAll();
   });
 
   const ddBranch = setupDropdown($("ddBranch"), () => branchNeeded() ? COURSES[state.dept].branches : [], (b) => {
     state.branch = b;
     state.sem = null;
+    resetSubject();
     state.periodType = null;
-    state.subject = null;
+    refreshAll();
+  });
+
+  function resetSubject() {
+    state.subject = "";
+    state.subjectLabel = "";
+    state.addNew = false;
+    $("newSubject").value = "";
+  }
+  function onSavedCourse() { return state.dept === SAVED.dept && state.branch === SAVED.branch; }
+  function periodKey() { return (state.periodType === "year" ? "y" : "s") + state.sem; }
+
+  const ddSubject = setupDropdown($("ddSubject"), () => {
+    const list = onSavedCourse() ? (SUBJECTS[periodKey()] || []) : [];
+    return list.map((x) => x.pending ? x.name + PENDING_TAG : x.name).concat([ADD_NEW]);
+  }, (label) => {
+    $("newSubject").value = "";
+    if (label === ADD_NEW) {
+      state.addNew = true;
+      state.subject = "";
+      state.subjectLabel = ADD_NEW;
+    } else {
+      state.addNew = false;
+      state.subjectLabel = label;
+      state.subject = label.endsWith(PENDING_TAG) ? label.slice(0, -PENDING_TAG.length) : label;
+    }
+    refreshAll();
+  });
+
+  $("newSubject").addEventListener("input", (e) => {
+    state.subject = e.target.value.replace(/[|;]/g, " ").replace(/\s+/g, " ").trim().replace(/^!+/, "");
     refreshAll();
   });
 
@@ -389,7 +419,7 @@
         haptic();
         state.sem = choice.number;
         state.periodType = choice.type;
-        state.subject = null;
+        resetSubject();
         refreshAll();
       });
       box.appendChild(b);
@@ -415,36 +445,54 @@
     });
   });
 
+  function subjectStepOpen() {
+    return state.mode === "upload" && Boolean(state.dept && branchDone() && state.sem !== null && onSavedCourse());
+  }
+
   function isReady() {
-    return Boolean(state.dept && branchDone() && state.sem !== null && state.periodType && state.subject && state.cat);
+    const base = Boolean(state.dept && branchDone() && state.sem !== null && state.periodType && state.cat);
+    return state.mode === "upload" ? base && onSavedCourse() && Boolean(state.subject) : base;
   }
 
   function refreshAll() {
+    const upload = state.mode === "upload";
     ddDept.refresh(state.dept, "Select department");
     renderBranchArea();
     renderSems();
-    show("subjectWrap", Boolean(state.dept && branchDone() && state.sem !== null));
-    ddSubject.refresh(state.subject, "Select subject");
+
+    const subjOpen = subjectStepOpen();
+    show("subjWrap", subjOpen);
+    ddSubject.refresh(state.subjectLabel, "Select subject");
+    $("newSubject").hidden = !(subjOpen && state.addNew);
+
     document.querySelectorAll("#cats .pick").forEach((x) => x.classList.toggle("on", x.dataset.cat === state.cat));
-    show("catWrap", Boolean(state.dept && branchDone() && state.sem !== null));
+    const periodChosen = Boolean(state.dept && branchDone() && state.sem !== null);
+    show("catWrap", periodChosen && (!upload || (onSavedCourse() && Boolean(state.subject))));
 
     const go = $("go");
     const hint = $("hint");
     if (isReady()) {
       go.disabled = false;
-      go.textContent = state.mode === "download" ? "Show files" : "Start upload";
+      go.textContent = upload ? "Start upload" : "Show files";
       const cat = document.querySelector(`#cats .pick[data-cat="${state.cat}"]`).textContent;
       const period = state.periodType === "year"
         ? (state.sem === 1 ? "Year 1 (Previous)" : "Year 2 (Final)")
         : `Semester ${state.sem}`;
-      hint.textContent = `${state.dept}${state.branch ? " · " + state.branch : ""} · ${period} · ${cat} — shared papers follow CSV mappings`;
+      const course = `${state.dept}${state.branch ? " · " + state.branch : ""}`;
+      hint.textContent = upload
+        ? `${course} · ${period} · ${state.subject} · ${cat}` + (state.addNew ? " — a new subject needs admin approval" : "")
+        : `${course} · ${period} · ${cat} — shared papers follow CSV mappings`;
     } else {
       go.disabled = true;
       go.textContent = !state.dept ? "Select a department"
         : !branchDone() ? "Select a branch"
         : state.sem === null ? "Select course year / semester"
-        : !state.subject ? "Select a subject" : "Select a category";
-      hint.textContent = "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
+        : (upload && !onSavedCourse()) ? "Upload uses your saved course"
+        : (upload && !state.subject) ? (state.addNew ? "Type the subject name" : "Select a subject")
+        : "Select a category";
+      hint.textContent = (upload && state.sem !== null && !onSavedCourse())
+        ? "Uploads from this page go to your saved department and branch. Use Change Department in the bot to switch."
+        : "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
     }
   }
 
@@ -452,20 +500,27 @@
     if (!isReady()) return;
     if (!tg) { $("hint").textContent = "This page works inside Telegram."; return; }
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-    // Department and branch are already saved in the bot. periodType separates
-    // old annual Year 1/2 papers from modern Semester 1/2 papers.
+    // periodType separates old annual Year 1/2 papers from modern Semester 1/2 papers.
+    // dept and branch let the bot serve the course shown here; subject is used for uploads.
     tg.sendData(JSON.stringify({
       mode: state.mode,
+      dept: state.dept,
+      branch: state.branch,
       semester: state.sem,
       periodType: state.periodType,
       periodNumber: state.sem,
       category: state.cat,
-      subject: state.subject,
+      subject: state.mode === "upload" ? state.subject : "",
     }));
   });
 
+  // Start on the course saved in the bot.
+  if (COURSES[SAVED.dept]) {
+    state.dept = SAVED.dept;
+    if (COURSES[SAVED.dept].branches.includes(SAVED.branch)) state.branch = SAVED.branch;
+  }
+
   refreshAll();
-  loadCatalog();
 </script>
 </body>
 </html>
