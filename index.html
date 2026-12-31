@@ -275,20 +275,33 @@
   };
 
   const state = { mode: "download", dept: null, branch: "", sem: null, periodType: null, cat: null,
-                  subject: "", subjectLabel: "", addNew: false };
+                  subject: "", subjectLabel: "", subjectPicked: false, addNew: false };
 
-  // The bot puts the saved course and its subject list in the link:
-  // ?dept=..&branch=..&subs=s1:Maths|!Pending;s2:...  ("!" marks a subject waiting for approval)
+  // The bot puts every course's subject list in the link, either plain (?subs=) or zlib-packed (?c=):
+  //   dept~branch~s3:Maths|!Pending one;dept~branch~y1:...      ("!" = waiting for admin approval)
   const params = new URLSearchParams(location.search);
-  const SAVED = { dept: params.get("dept") || "", branch: params.get("branch") || "" };
-  const SUBJECTS = {};
-  (params.get("subs") || "").split(";").forEach((part) => {
-    const i = part.indexOf(":");
-    if (i < 1) return;
-    SUBJECTS[part.slice(0, i)] = part.slice(i + 1).split("|").filter(Boolean)
-      .map((n) => n.startsWith("!") ? { name: n.slice(1), pending: true } : { name: n });
-  });
+  const CATALOG = {};
+  async function loadCatalog() {
+    let text = params.get("subs") || "";
+    const packed = params.get("c");
+    if (!text && packed) {
+      try {
+        const b64 = packed.replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+        const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+        text = await new Response(stream).text();
+      } catch (err) { text = ""; }
+    }
+    text.split(";").forEach((part) => {
+      const i = part.indexOf(":");
+      if (i < 1) return;
+      CATALOG[part.slice(0, i)] = part.slice(i + 1).split("|").filter(Boolean)
+        .map((n) => n.startsWith("!") ? { name: n.slice(1), pending: true } : { name: n });
+    });
+  }
   const ADD_NEW = "➕ Add a new subject";
+  const ALL_SUBJECTS = "All subjects";
   const PENDING_TAG = " (pending approval)";
   const $ = (id) => document.getElementById(id);
   const haptic = () => tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
@@ -359,26 +372,25 @@
   function resetSubject() {
     state.subject = "";
     state.subjectLabel = "";
+    state.subjectPicked = false;
     state.addNew = false;
     $("newSubject").value = "";
   }
-  function onSavedCourse() { return state.dept === SAVED.dept && state.branch === SAVED.branch; }
   function periodKey() { return (state.periodType === "year" ? "y" : "s") + state.sem; }
+  function subjectList() { return CATALOG[`${state.dept}~${state.branch}~${periodKey()}`] || []; }
 
   const ddSubject = setupDropdown($("ddSubject"), () => {
-    const list = onSavedCourse() ? (SUBJECTS[periodKey()] || []) : [];
-    return list.map((x) => x.pending ? x.name + PENDING_TAG : x.name).concat([ADD_NEW]);
+    if (state.mode === "download") {
+      return [ALL_SUBJECTS].concat(subjectList().filter((x) => !x.pending).map((x) => x.name));
+    }
+    return subjectList().map((x) => x.pending ? x.name + PENDING_TAG : x.name).concat([ADD_NEW]);
   }, (label) => {
     $("newSubject").value = "";
-    if (label === ADD_NEW) {
-      state.addNew = true;
-      state.subject = "";
-      state.subjectLabel = ADD_NEW;
-    } else {
-      state.addNew = false;
-      state.subjectLabel = label;
-      state.subject = label.endsWith(PENDING_TAG) ? label.slice(0, -PENDING_TAG.length) : label;
-    }
+    state.subjectLabel = label;
+    state.subjectPicked = true;
+    state.addNew = label === ADD_NEW;
+    if (label === ADD_NEW || label === ALL_SUBJECTS) state.subject = "";
+    else state.subject = label.endsWith(PENDING_TAG) ? label.slice(0, -PENDING_TAG.length) : label;
     refreshAll();
   });
 
@@ -439,19 +451,19 @@
     b.addEventListener("click", () => {
       haptic();
       state.mode = b.dataset.mode;
+      resetSubject();
       $("seg").dataset.mode = state.mode;
       document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x === b));
       refreshAll();
     });
   });
 
-  function subjectStepOpen() {
-    return state.mode === "upload" && Boolean(state.dept && branchDone() && state.sem !== null && onSavedCourse());
-  }
+  function subjectStepOpen() { return Boolean(state.dept && branchDone() && state.sem !== null); }
 
   function isReady() {
-    const base = Boolean(state.dept && branchDone() && state.sem !== null && state.periodType && state.cat);
-    return state.mode === "upload" ? base && onSavedCourse() && Boolean(state.subject) : base;
+    const base = Boolean(state.dept && branchDone() && state.sem !== null && state.periodType
+      && state.subjectPicked && state.cat);
+    return state.mode === "upload" ? base && Boolean(state.subject) : base;
   }
 
   function refreshAll() {
@@ -463,11 +475,10 @@
     const subjOpen = subjectStepOpen();
     show("subjWrap", subjOpen);
     ddSubject.refresh(state.subjectLabel, "Select subject");
-    $("newSubject").hidden = !(subjOpen && state.addNew);
+    $("newSubject").hidden = !(subjOpen && upload && state.addNew);
 
     document.querySelectorAll("#cats .pick").forEach((x) => x.classList.toggle("on", x.dataset.cat === state.cat));
-    const periodChosen = Boolean(state.dept && branchDone() && state.sem !== null);
-    show("catWrap", periodChosen && (!upload || (onSavedCourse() && Boolean(state.subject))));
+    show("catWrap", subjOpen && state.subjectPicked && (!upload || Boolean(state.subject)));
 
     const go = $("go");
     const hint = $("hint");
@@ -479,20 +490,17 @@
         ? (state.sem === 1 ? "Year 1 (Previous)" : "Year 2 (Final)")
         : `Semester ${state.sem}`;
       const course = `${state.dept}${state.branch ? " · " + state.branch : ""}`;
-      hint.textContent = upload
-        ? `${course} · ${period} · ${state.subject} · ${cat}` + (state.addNew ? " — a new subject needs admin approval" : "")
-        : `${course} · ${period} · ${cat} — shared papers follow CSV mappings`;
+      hint.textContent = `${course} · ${period}${state.subject ? " · " + state.subject : ""} · ${cat}`
+        + (upload && state.addNew ? " — a new subject needs admin approval" : "");
     } else {
       go.disabled = true;
       go.textContent = !state.dept ? "Select a department"
         : !branchDone() ? "Select a branch"
         : state.sem === null ? "Select course year / semester"
-        : (upload && !onSavedCourse()) ? "Upload uses your saved course"
-        : (upload && !state.subject) ? (state.addNew ? "Type the subject name" : "Select a subject")
+        : !state.subjectPicked ? "Select a subject"
+        : (upload && !state.subject) ? "Type the subject name"
         : "Select a category";
-      hint.textContent = (upload && state.sem !== null && !onSavedCourse())
-        ? "Uploads from this page go to your saved department and branch. Use Change Department in the bot to switch."
-        : "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
+      hint.textContent = "A common paper can be mapped to several courses; Syllabus files appear under Syllabus.";
     }
   }
 
@@ -501,7 +509,7 @@
     if (!tg) { $("hint").textContent = "This page works inside Telegram."; return; }
     if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
     // periodType separates old annual Year 1/2 papers from modern Semester 1/2 papers.
-    // dept and branch let the bot serve the course shown here; subject is used for uploads.
+    // An empty subject in Download mode means "all subjects".
     tg.sendData(JSON.stringify({
       mode: state.mode,
       dept: state.dept,
@@ -510,16 +518,11 @@
       periodType: state.periodType,
       periodNumber: state.sem,
       category: state.cat,
-      subject: state.mode === "upload" ? state.subject : "",
+      subject: state.subject,
     }));
   });
 
-  // Start on the course saved in the bot.
-  if (COURSES[SAVED.dept]) {
-    state.dept = SAVED.dept;
-    if (COURSES[SAVED.dept].branches.includes(SAVED.branch)) state.branch = SAVED.branch;
-  }
-
+  loadCatalog().then(refreshAll);
   refreshAll();
 </script>
 </body>
